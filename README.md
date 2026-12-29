@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.12, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.13, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -50,7 +50,7 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 * digital samples (I/Q) of GPS L1 C/A and Galileo E1 with their navigation messages for software receivers
 * faults of satellites, interference and false signals in the observations; integrity monitoring with protection levels; corrections of the Galileo High Accuracy Service and SBAS
 * cities: hidden, reflected and diffracted signals between buildings from a map, random channels of vehicles
-* ground-based reflectometry (GNSS-IR): surfaces in three dimensions with slopes, elevation models, furrows and roughness, soil that dries after rain; the sea with tides, surges, waves, coasts and ships; snow; campaigns over months
+* ground-based reflectometry (GNSS-IR): surfaces in three dimensions with slopes, elevation models, furrows and roughness, soil that dries after rain; the sea with tides, surges, waves, coasts and ships; plants that grow; snow that melts and freezes; sea ice; campaigns over months
 * own constellations: Walker patterns, elements, two-line elements, almanacs; numerical propagation of the orbits; own signals; coverage of the Earth
 * receivers at rest, in orbit, or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
 * platforms with several antennas, lever arms, attitude and an inertial measurement unit

@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.13.0 (2026-12-29)
+
+The seasons.
+
+- `landscape` with `canopy`: plants whose height and water change over weeks, on the ground and on patches.
+- `landscape` with `snow`: depth, density and liquid water given, or computed from temperature and precipitation, with melting, freezing and settling.
+- `water` with `ice`: sea and lake ice of several kinds, given or growing with the cold, with snow, and with open water between; waves become lower.
+- Soil freezes when its `temperature`, which may change with time, is below zero.
+- Permittivities of ice, brine, sea ice, wet snow and plants after ITU-R P.527-6; layers with vertical structures.
+- Values that change with time may have `growth`; heights, moistures and temperatures may come from files.
+- Campaigns: `run --by-day --every N` simulates every N-th day.
+- Validation: `validation/seasons.py`.
+
 ## 0.12.0 (2026-12-29)
 
 The sea.

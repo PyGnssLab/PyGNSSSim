@@ -41,6 +41,7 @@ How this list is kept:
 ## Books, papers and reports
 
 * Abramowitz M, Stegun IA (eds) (1964) Handbook of Mathematical Functions. National Bureau of Standards, Applied Mathematics Series 55. Not consulted itself; the formulas were compared with SciPy
+* Anderson DM, Tice AR (1972) Predicting unfrozen water contents in frozen soils from surface area measurements. Highway Research Record 393:12-18. Not consulted itself; the equation and its numbers are taken from Liu et al. (2025)
 * Ashby N (2003) Relativity in the Global Positioning System. Living Reviews in Relativity 6:1. doi:10.12942/lrr-2003-1
 * Bar-Shalom Y, Li XR, Kirubarajan T (2002) Estimation with Applications to Tracking and Navigation. Wiley. doi:10.1002/0471221279
 * Bennett GG (1982) The Calculation of Astronomical Refraction in Marine Navigation. Journal of Navigation 35(2):255-259. doi:10.1017/S0373463300022037
@@ -54,6 +55,8 @@ How this list is kept:
 * de Boor C (1978) A Practical Guide to Splines. Applied Mathematical Sciences 27, Springer. doi:10.1007/978-1-4612-6333-3
 * Eissfeller B, Won JH (2017) Receiver Architecture. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 365-400. doi:10.1007/978-3-319-42928-1_13
 * Estey LH, Meertens CM (1999) TEQC: The Multi-Purpose Toolkit for GPS/GLONASS Data. GPS Solutions 3(1):42-49. doi:10.1007/PL00012778
+* Forthman S, Gluck M, Kurnaz FS (2026) Snow changes drought characterization but not drought predictability: a leakage-free multiscale study in Ohio. <https://arxiv.org/abs/2611.08903>
+* Gao Y, Colliander A, Burgin MS, Walker JP, Dinnat E, Chae C, Cosh MH, Caldwell TG, Berg A, Martinez-Fernandez J, Seyfried M, Starks PJ, Bosch DD, McNairn H, Su Z, van der Velde R (2022) Multi-frequency radiometer-based soil moisture retrieval and algorithm parameterization using in situ sites. Remote Sensing of Environment 279:113113. doi:10.1016/j.rse.2022.113113
 * Gelb A (ed) (1974) Applied Optimal Estimation. MIT Press, Cambridge, Massachusetts. ISBN 978-0-262-57048-0
 * Georgiadou Y, Kleusberg A (1988) On carrier signal multipath effects in relative GPS positioning. manuscripta geodaetica 13(3):172-179. doi:10.1007/BF03655245
 * Gouriéroux C, Monfort A, Renault E (1993) Indirect inference. Journal of Applied Econometrics 8(S1):S85-S118. doi:10.1002/jae.3950080507
@@ -68,6 +71,7 @@ How this list is kept:
 * Humphreys TE, Psiaki ML, Hinks JC, O'Hanlon B, Kintner PM (2009) Simulating Ionosphere-Induced Scintillation for Testing GPS Receiver Phase Tracking Loops. IEEE Journal of Selected Topics in Signal Processing 3(4):707-715. doi:10.1109/JSTSP.2009.2024130
 * Humphreys TE, Psiaki ML, Kintner PM (2010) Modeling the Effects of Ionospheric Scintillation on GPS Carrier Phase Tracking. IEEE Transactions on Aerospace and Electronic Systems 46(4):1624-1637. doi:10.1109/TAES.2010.5595583
 * Hwang PA (2019) Variable spectral slope and nonequilibrium surface wave spectrum. <https://arxiv.org/abs/1906.07998>
+* Jackson TJ, Schmugge TJ (1991) Vegetation effects on the microwave emission of soils. Remote Sensing of Environment 36(3):203-212. doi:10.1016/0034-4257(91)90057-D. Not consulted itself; cited by Gao et al. (2022)
 * Kaplan ED, Hegarty CJ (eds) (2017) Understanding GPS/GNSS: Principles and Applications, 3rd edn. Artech House. ISBN 978-1-63081-058-0. Not consulted itself; standard source of the noise formulas of the loops
 * Kasdin NJ (1995) Discrete simulation of colored noise and stochastic processes and 1/f/sup α/ power law noise generation. Proceedings of the IEEE 83(5):802-827. doi:10.1109/5.381848
 * Kersten T, Schön S (2017) GPS code phase variations (CPV) for GNSS receiver antennas and their effect on geodetic parameters and ambiguity resolution. Journal of Geodesy 91(6):579-596. doi:10.1007/s00190-016-0984-8
@@ -75,12 +79,15 @@ How this list is kept:
 * Kouba J (2015) A Guide to Using International GNSS Service (IGS) Products. Natural Resources Canada, Ottawa. <https://files.igs.org/pub/resource/pubs/UsingIGSProductsVer21_cor.pdf>
 * Landskron D, Böhm J (2018a) VMF3/GPT3: refined discrete and empirical troposphere mapping functions. Journal of Geodesy 92(4):349-360. doi:10.1007/s00190-017-1066-2
 * Landskron D, Böhm J (2018b) Refined discrete and empirical horizontal gradients in VLBI analysis. Journal of Geodesy 92(12):1387-1399. doi:10.1007/s00190-018-1127-1
+* Lebedev VV (1938) Growth of ice in Arctic rivers and seas as a function of negative air temperatures. Problemy Arktiki 5:9-25. Not consulted itself; the equation is taken from Onarheim et al. (2024)
+* Liu M, Zhuang P, Fuentes R (2025) Data-driven ANN model for estimating unfrozen water content in the thermo-hydraulic simulation of frozen soils. <https://arxiv.org/abs/2508.01902>
 * Loo C (1985) A statistical model for a land mobile satellite link. IEEE Transactions on Vehicular Technology 34(3):122-127. doi:10.1109/T-VT.1985.24048
 * Loyer S, Banville S, Geng J, Strasser S (2021) Exchanging satellite attitude quaternions for improved GNSS data processing consistency. Advances in Space Research 68(6):2441-2452. doi:10.1016/j.asr.2021.04.049
 * Mao A, Harrison CGA, Dixon TH (1999) Noise in GPS coordinate time series. Journal of Geophysical Research: Solid Earth 104(B2):2797-2816. doi:10.1029/1998JB900033
 * Marut G (2022) RINEX files from low-cost GNSS receivers in Wrocław, Poland; January - March, 2021. Zenodo. doi:10.5281/zenodo.6488497
 * McColl KA, Wang W, Peng B, Akbar R, Short Gianotti DJ, Lu H, Pan M, Entekhabi D (2017) Global characterization of surface soil moisture drydowns. Geophysical Research Letters 44(8):3682-3690. doi:10.1002/2017GL072819
 * Meurer M, Antreich F (2017) Signals and Modulation. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 91-119. doi:10.1007/978-3-319-42928-1_4
+* Mocko DM, Sud YC (2000) Refinements to SSiB with an emphasis on snow-physics: evaluation and validation using GSWP and Valdai data. NASA Goddard Space Flight Center. <https://ntrs.nasa.gov/citations/20000085952>
 * Montenbruck O, Gill E (2000) Satellite Orbits. Springer. doi:10.1007/978-3-642-58351-3
 * Montenbruck O, Schmid R, Mercier F, Steigenberger P, Noll C, Fatkulin R, Kogure S, Ganeshan AS (2015) GNSS satellite geometry and attitude models. Advances in Space Research 56(6):1015-1029. doi:10.1016/j.asr.2015.06.019
 * Niell AE (1996) Global mapping functions for the atmosphere delay at radio wavelengths. Journal of Geophysical Research: Solid Earth 101(B2):3227-3246. doi:10.1029/95JB03048
@@ -90,6 +97,7 @@ How this list is kept:
 * O'Neill ME (2014) PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. Harvey Mudd College, HMC-CS-2014-0905. <https://www.pcg-random.org/paper.html>
 * Odijk D (2017) Positioning Model. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 605-638. doi:10.1007/978-3-319-42928-1_21
 * Olson DR (2021) A series approximation to the Kirchhoff integral for Gaussian and exponential roughness covariance functions. <https://arxiv.org/abs/2106.08287>
+* Onarheim IH, Årthun M, Teigen SH, Eik KJ, Steele M (2024) Recent thickening of the Barents Sea ice cover. Geophysical Research Letters 51(10):e2024GL108225. doi:10.1029/2024GL108225
 * Pavlis NK, Holmes SA, Kenyon SC, Factor JK (2012) The development and evaluation of the Earth Gravitational Model 2008 (EGM2008). Journal of Geophysical Research: Solid Earth 117(B4), 2011JB008916. doi:10.1029/2011JB008916
 * Picone JM, Hedin AE, Drob DP, Aikin AC (2002) NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues. Journal of Geophysical Research: Space Physics 107(A12), 1468, 2002JA009430. doi:10.1029/2002JA009430
 * Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
@@ -104,13 +112,16 @@ How this list is kept:
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
 * Sieradzki R, Paziewski J (2025) The low-cost zero-baseline GNSS dataset collected with different antennas. Zenodo. doi:10.5281/zenodo.15789590
+* Song M, Wang X, He Z, Jia D, Xiao R, He X (2026) Two decades of Arctic coastal sea ice phenology: a GNSS-IR record from the Beaufort Sea (2003-2023). Zenodo. doi:10.5281/zenodo.18212535
 * Soulat F, Caparrini M, Germain O, Lopez-Dekker P, Taani M, Ruffini G (2004) Sea state monitoring using coastal GNSS-R. Geophysical Research Letters 31(21):L21303. doi:10.1029/2004GL020680. <https://arxiv.org/abs/physics/0406029>
+* Staudinger M, Stahl K, Seibert J (2014) A drought index accounting for snow. Water Resources Research 50(10):7861-7872. doi:10.1002/2013WR015143. Not consulted itself; the equations are taken from Forthman et al. (2026)
 * Takasu T (2013) RTKLIB ver. 2.4.2 Manual, April 29, 2013. <https://github.com/tomojitakasu/RTKLIB/blob/master/doc/manual_2.4.2.pdf>
 * Thorsos EI (1988) The validity of the Kirchhoff approximation for rough surface scattering using a Gaussian roughness spectrum. The Journal of the Acoustical Society of America 83(1):78-92. doi:10.1121/1.396188
 * Treuhaft RN, Lanyi GE (1986) The Effect of the Dynamic Wet Troposphere on VLBI Measurements. TDA Progress Report 42-84 (October-December 1985), Jet Propulsion Laboratory, 1-17. <https://ipnpr.jpl.nasa.gov/progress_report/42-84/84A.PDF>
 * Treuhaft RN, Lanyi GE (1987) The effect of the dynamic wet troposphere on radio interferometric measurements. Radio Science 22(2):251-265. doi:10.1029/RS022i002p00251
 * Vallado D, Crawford P, Hujsak R, Kelso TS (2006) Revisiting Spacetrack Report #3. AIAA/AAS Astrodynamics Specialist Conference and Exhibit. doi:10.2514/6.2006-6753
 * Van Dierendonck AJ, Fenton P, Ford T (1992) Theory and Performance of Narrow Correlator Spacing in a GPS Receiver. Navigation 39(3):265-283. doi:10.1002/j.2161-4296.1992.tb02276.x
+* Verseghy DL (1991) CLASS - a Canadian land surface scheme for GCMs. I. Soil model. International Journal of Climatology 11(2):111-133. Not consulted itself; the equation is taken from Mocko and Sud (2000)
 * Walker JG (1984) Satellite constellations. Journal of the British Interplanetary Society 37:559-571. Not consulted itself; standard source of the name and the notation
 * Wang T, Yao Z, Lu M (2020) Mesh topology based clock synchronization technique for pseudolite systems. NAVIGATION 67(3):619-632. doi:10.1002/navi.383
 * Wanninger L (2012) Carrier-phase inter-frequency biases of GLONASS receivers. Journal of Geodesy 86(2):139-148. doi:10.1007/s00190-011-0502-y

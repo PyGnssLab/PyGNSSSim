@@ -276,11 +276,15 @@ class Water:
     ``level`` [m] against the foot of the antenna: an amount that may have ``constituents`` or a ``file``, see :func:`resolve`; ``pressure`` [hPa]: an amount, the level
     responds to it; ``wind`` [m/s at 10 m]: an amount, and ``fetch`` [km] raise waves; ``swell``: ``{height, period}``, significant height [m] and period of the peak [s],
     amounts; ``coast``: see :class:`Coast`, default: water wherever its level is above the terrain, and everywhere if the terrain is level; ``surface``: as for the effect
-    ``multipath``; ``average`` [s]: time over which the receiver averages the strength.
+    ``multipath``; ``average`` [s]: time over which the receiver averages the strength; ``ice``: ice on it, see :class:`pygnsssim.environment.layers.SeaIce`; waves
+    are lower by the share that is covered.
     """
 
     def __init__(self, level=0.0, pressure=PRESSURE, wind=0.0, fetch: float = 100.0, swell: dict | None = None, coast: dict | None = None, surface="sea water",
-                 average: float = 1.0):
+                 average: float = 1.0, ice: dict | None = None):
+        from .landscape import _made
+        from .layers import SeaIce
+
         wrong = set(swell or {}) - {"height", "period"}
         if wrong:
             raise ValueError(f"water: swell has height and period, not {wrong.pop()!r}")
@@ -288,6 +292,7 @@ class Water:
         self.coast = None if coast is None else Coast(coast)
         self.ground = Ground(surface)
         self.average = float(average)
+        self.ice = None if ice is None else _made(SeaIce, ice, "ice")
         self.prepare()
 
     def prepare(self, scenario=None, files: dict | None = None) -> None:
@@ -300,6 +305,18 @@ class Water:
         self.level_, self.pressure_ = ready(self._level), ready(self._pressure)
         self.waves = Waves(ready(self._wind), 1e3 * self.fetch, ready(self._swell.get("height", 0.0)), ready(self._swell.get("period", 8.0)))
         amount(self.level_, 0.0)
+        if self.ice is not None and scenario is not None:
+            self.ice.prepare(scenario, files)
+
+    def covered(self, seconds) -> np.ndarray:
+        """Share of the water below ice."""
+        return np.zeros(np.shape(seconds)) if self.ice is None else self.ice.share(seconds)
+
+    def state(self, seconds, wavelength: float = 0.19) -> tuple[np.ndarray, np.ndarray]:
+        """As :meth:`Waves.state`, with ice."""
+        rms, slope = self.waves.state(seconds, wavelength)
+        free = 1.0 - self.covered(seconds)
+        return rms * free, slope * free**2
 
     def level(self, seconds) -> np.ndarray:
         """Mean surface [m] against the foot of the antenna."""
@@ -308,9 +325,12 @@ class Water:
     def table(self, seconds) -> dict[str, np.ndarray]:
         """What a retrieval should find, over time."""
         height, period = self.waves.height_and_period(seconds)
+        height = height * (1.0 - self.covered(seconds))
         out = {"water_level": self.level(seconds), "wave_height": height, "wave_period": np.where(height > 0.0, period, 0.0)}
         if self._wind != 0.0:
             out["wind"] = np.maximum(amount(self.waves.wind, seconds), 0.0)
+        if self.ice is not None:
+            out.update(self.ice.table(seconds))
         return out
 
     def sway(self, surface, seconds) -> np.ndarray:
@@ -323,7 +343,7 @@ class Water:
 
         ``power`` (n,): mean power of the scattered waves; ``sine`` of the elevation; ``eta`` (n, moments): from :meth:`sway`.
         """
-        s = self.waves.state(seconds, wavelength)[0]
+        s = self.state(seconds, wavelength)[0]
         depth = 4.0 * np.pi / wavelength * s * sine
         regular = np.exp(-0.5 * depth**2)
         change = np.mean(np.exp(1j * depth[:, None] * eta), axis=1) - regular

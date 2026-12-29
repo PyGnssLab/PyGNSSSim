@@ -451,6 +451,33 @@ surface = "concrete"
 The waterline moves over the terrain: with an elevation model of the shore no `coast` is needed, everything below the level of the water is wet. Waves weaken the oscillation of the strength at high elevations and make it fluctuate.
 The surroundings over time (level, wave height and period, wind) are in the file `..._environment.csv`, and `truth.links.notes["reflector-height"]` has the height above whatever reflects the signal.
 
+Plants grow, snow falls, melts and freezes again, the sea freezes:
+
+```toml
+[effects.landscape]
+height = 2.5                                                # above the soil, also when snow lies on it
+
+[effects.landscape.ground]
+surface = { kind = "soil", texture = "loam", moisture = 0.25, temperature = { file = "soil.csv" } }     # below 0 degrees the soil freezes
+
+[effects.landscape.ground.canopy]
+height = { mean = 0.03, growth = [[8.6e6, 0.85, 45], [1.5e7, -0.8, 1]] }     # metres: [seconds at half of it, size, days from 10 to 90 %]; the second one: harvest
+water = { mean = 0.05, growth = [[8.6e6, 2.5, 45], [1.4e7, -1.5, 30], [1.5e7, -1.0, 1]] }      # kg of water in the plants per m2: their density
+
+[effects.landscape.snow]
+temperature = { file = "air.csv" }                          # degrees C; the snow is computed from the weather
+precipitation = { file = "rain.csv" }                       # mm/h
+# or: depth = { rows = [[0, 0.1], [864000, 0.6]] }, density = 250, wetness = 0.0
+
+[effects.landscape.water.ice]                               # only with water
+temperature = { mean = -10, tides = [[18, 8766, 0]] }       # of the air, from which the ice grows; or thickness = 0.4
+share = 0.9                                                 # of the water that is covered
+kind = "columnar"                                           # "frazil", "old", or "fresh" on lakes
+snow = 0.1
+```
+
+Files have rows `2026-01-01T00:00:00, -3.5`. `patches` can have their own `canopy`, so that bare and dense places lie side by side.
+
 If the receiver has a profile, leave out the reflections that it contains (see above). The antenna is an ideal turnstile with shielding against waves from below; `turn`, the phase of its response to left-handed waves,
 decides how much the moisture of the soil changes the phase of the oscillation. If you know the gains of your antenna, give them as `gain = [[-90, -25, -20], ..., [90, 0, -20]]` (elevation, right-handed,
 left-handed [dB]).
@@ -459,6 +486,7 @@ Weeks and months are simulated day by day, with one observation file for each da
 
 ```bash
 pygnsssim run examples/soil.toml --by-day -o field           # ROOF00XXX_S_20261520000_01D_30S_MO.rnx, ...
+pygnsssim run examples/crop.toml --by-day --every 5 -o crop  # only every fifth day of a season
 ```
 
 Heights, moisture and everything else that changes slowly count from the beginning of the campaign; noise is new on every day. `field/<scenario>_<receiver>_environment.csv` has the true height and moisture over time. In Python:

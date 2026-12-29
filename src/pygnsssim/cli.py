@@ -60,6 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--rinex", type=float, default=3.05, help="RINEX version (3.xx)")
     q.add_argument("--by-day", action="store_true", help="a campaign: one observation file for every day, named after the RINEX convention, without truth files")
     q.add_argument("--workers", type=int, help="number of days that are computed at the same time (default: one per processor)")
+    q.add_argument("--every", type=int, default=1, help="with --by-day: simulate only every N-th day")
     q = scenario("budget", "table with the size of every effect")
     q.add_argument("--kind", choices=("code", "phase"), default="code")
     q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
@@ -249,7 +250,7 @@ def _run(args) -> int:
 
         if args.without:
             raise ValueError("run --by-day: switch effects off in the scenario file")
-        for path in run(scenario, args.out, args.workers, version=args.rinex):
+        for path in run(scenario, args.out, args.workers, version=args.rinex, every=args.every):
             print(path)
         return 0
     result = simulate(scenario, tuple(args.without))

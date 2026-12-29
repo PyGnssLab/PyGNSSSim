@@ -210,6 +210,18 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
   in the real and from 0.28 to 0.09 in the simulated data. At L1 and E1 the real antenna suppresses reflections above 8° two to three times better than the simulated one; to describe
   a certain antenna its measured gains are needed (`gain`).
 
+### Plants, snow and ice
+
+`validation/seasons.py` tests the layers of the effect `landscape`. The permittivities agree with the values read from ten curves in ITU-R P.527-6 within 3 %. Snow on soil and ice on a lake give the same strengths as the
+effect `ground-reflection`, which was written independently, within 0.02 dB.
+
+* **Attenuation by plants.** As an even layer, one kilogram of water per square metre has an optical depth of 0.12 to 0.14, measured 0.11 ± 0.03.
+* **Oscillation above plants.** With 0.12, 0.25, 0.5, 0.75 and 1 kg/m² of water the amplitude falls to 0.93, 0.79, 0.52, 0.35 and 0.26; the relation that gnssrefl uses for observations gives 0.98, 0.83, 0.49, 0.36 and 0.29. Two factors
+  were chosen for this. The phase changes by -2, -4, -4, +4 and +18°, observed about -1, -6, -17, -22 and -24°.
+* **Depth of snow.** Depths of 0.3 to 2 m follow from the change of the height within 3 cm for dry and 6 cm for wet snow; a layer of 10 cm is found 7 cm too deep.
+* **Sea ice over the year.** The station TUKT at the Beaufort Sea recorded the strength of the reflection for 20 years (Song et al., 2026). It jumps when the sea freezes, falls during the winter, and nearly vanishes above the open sea.
+  A simulated year with ice that grows by degree days, snow, and waves in summer has the same course (correlation 0.81), but the real reflection becomes much weaker from March to May than the simulated one, 0.1 instead of 0.7 of its size in autumn.
+
 ### Heights
 
 The effect `ground-reflection` with known heights, one day of GPS and Galileo (L1, L5, E1, E5a) for each case; the independent program gnssrefl 4.4.0 reads the strengths of the signals and determines the height of the antenna

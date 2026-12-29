@@ -1,0 +1,38 @@
+# A field of wheat from March to July: the plants grow, hold more and more water, wither, and are harvested; rain makes the soil wet.
+# pygnsssim run examples/crop.toml --by-day --every 5 -o crop        (some minutes for a day and processor; downloads the broadcast ephemerides)
+[scenario]
+name = "crop"
+start = 2026-03-01T00:00:00
+duration = 12959970
+interval = 30
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "CROP"
+position = [39.9, 32.8, 900.0]
+elevation_mask = 4
+profile = "low-cost"
+signals = { G = ["1C", "2L"], E = ["1C", "7Q"] }
+
+[effects.multipath-random]              # the reflections are computed below
+enabled = false
+
+[effects.signal-strength]
+slow = false
+
+[effects.landscape]
+height = 2.0
+
+[effects.landscape.ground]
+roughness = 0.01
+length = 0.08
+# rain on some days, the soil dries within four days
+surface = { kind = "soil", texture = "loam", moisture = { mean = 0.10, pulses = [[1.3e6, 0.2, 4], [3.1e6, 0.15, 4], [5.2e6, 0.2, 4], [8.0e6, 0.1, 4], [1.1e7, 0.15, 4]] } }
+
+[effects.landscape.ground.canopy]       # half of the growth on 10 May, harvest on 10 July
+height = { mean = 0.05, growth = [[6.0e6, 0.75, 40], [1.13e7, -0.7, 0.5]] }
+water = { mean = 0.05, growth = [[6.0e6, 1.6, 40], [1.02e7, -1.2, 20], [1.13e7, -0.4, 0.5]] }
