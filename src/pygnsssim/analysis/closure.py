@@ -52,6 +52,11 @@ class Closure:
         return "\n".join(out)
 
 
+def _systems(simulation: Simulation) -> str:
+    """Letters of all constellations of a scenario."""
+    return simulation.scenario.space.systems + "".join(c.system for c in simulation.scenario.constellations)
+
+
 def _difference(xyz, truth_xyz) -> np.ndarray:
     out = np.empty_like(truth_xyz)
     for k, (a, b) in enumerate(zip(xyz, truth_xyz, strict=True)):
@@ -89,7 +94,9 @@ def close_spp(simulation: Simulation, receiver: str | None = None, troposphere=N
     from pygnsslab.positioning.spp import SPPConfig, spp
 
     data = simulation[receiver] if receiver else simulation.first
-    settings.setdefault("systems", simulation.scenario.space.systems)
+    settings.setdefault("systems", _systems(simulation))
+    if data.config.orbit is not None:                                                             # above the atmosphere
+        troposphere = "none"
     config = SPPConfig(troposphere=troposphere or NiellModel(), **settings)
     world = simulation.world
     nav = world.nav if simulation.scenario.space.nav else None
@@ -106,7 +113,7 @@ def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=N
 
     data = simulation[receiver] if receiver else simulation.first
     world, products = simulation.world, simulation.products
-    settings.setdefault("systems", simulation.scenario.space.systems)
+    settings.setdefault("systems", _systems(simulation))
     name = "PPP-AR" if settings.get("ambiguity_resolution") else "PPP"
     s = ppp(data.observations, products.orbits, antex=world.antex, bias=products.bias, erp=world.erp, attitude=world.attitude, gpt=troposphere,
             config=PPPConfig(**settings))
@@ -122,7 +129,7 @@ def close_rtk(simulation: Simulation, rover: str, base: str, **settings) -> Clos
     from pygnsslab.positioning.relative import RelativeConfig, relative
 
     r, b = simulation[rover], simulation[base]
-    settings.setdefault("systems", simulation.scenario.space.systems)
+    settings.setdefault("systems", _systems(simulation))
     s = relative(r.observations, b.observations, simulation.world.orbits, _tide_free_marker(b)[0], config=RelativeConfig(**settings))
     truth = _at(s, r, _tide_free_marker(r))
     final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if getattr(s, "final_xyz", None) is not None else None

@@ -131,6 +131,21 @@ RTKLIB 2.4.3 reads the simulated RINEX files and the broadcast ephemerides (`tes
 | RTCM stream of a base station (MSM 7) converted to RINEX by `convbin` | observations equal within 1 mm and 0.001 cycles, ephemerides to the last bit of the message |
 | point positioning, two hours, broadcast ephemerides with the simulated corrections (IGS SSR) | < 3 cm horizontally, < 6 cm in height; without the corrections more than three times worse |
 
+## Orbits
+
+| check | result |
+|---|---|
+| one day in the gravity field of degree 20, against the independent program brahe | 5 mm at 550 km, 1.4 mm at 1200 km, 0.03 mm at the height of GPS |
+| 55 real satellites of GPS and Galileo on 2026-10-12, from their first position of the precise orbits of CODE, one common coefficient for the sunlight | 4.6 m after 6 hours, 23 m after a day (median); 6 m over the day if the initial states are adjusted |
+| the same without the Moon, the Sun, the sunlight, the field above degree 2 | 1369 m, 650 m, 90 m, 41 m over the day |
+| drift by the relativistic acceleration, 550 km, one day | 2.52 m, closed form 2.5 m |
+| almanac of GPS of the day against broadcast ephemerides, 2024-04-09 and 2026-12-26 | 2.2 km and 4.8 km (median) |
+| two-line elements with SGP4 against broadcast ephemerides, 32 satellites | 1.2 km (median) |
+
+The relativistic term was not part of the comparison with brahe; it was compared with the closed form alone.
+
+Positions with 240 own satellites at 1000 km, alone or together with GPS and Galileo, and positions of a receiver in orbit at 500 km close within 0.1 mm without noise.
+
 ## Published values
 
 NeQuick G reproduces all 108 verification values of the official document (European Union, 2016, annex E): 0.02 TECU RMS, at most 0.11 TECU.

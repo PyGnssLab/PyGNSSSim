@@ -16,6 +16,7 @@ from pygnsslab import io
 
 from .scenario.config import Scenario
 from .space import orbits as orbit_sources
+from .space.constellation import CombinedOrbits
 
 
 class World:
@@ -70,7 +71,29 @@ class World:
 
     @cached_property
     def orbits(self):
-        """Orbits and clocks of the truth."""
+        """Orbits and clocks of the truth, with those of own constellations."""
+        own = [self._constellation(c) for c in self.scenario.constellations]
+        sources = [self._gnss(), *own] if self.scenario.space.systems else own
+        if not sources:
+            raise ValueError("[space]: no systems and no constellation")
+        return sources[0] if len(sources) == 1 else CombinedOrbits(sources)
+
+    def _constellation(self, config):
+        """An own constellation with simulated clocks."""
+        from .receiver.clock import Oscillator
+        from .space.clocks import SimulatedClocks
+
+        source = config.orbits(self.scenario, self.erp if self.scenario.space.erp != "auto" else None)
+        if config.tle or config.almanac:
+            path = self.scenario.path(config.tle or config.almanac)
+            self.files[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if config.clock == "none":
+            return source
+        kind = Oscillator(**config.clock) if isinstance(config.clock, dict) else config.clock
+        return SimulatedClocks(source, self.scenario.epochs, self.scenario.streams("satellite-clock"), dict.fromkeys(source.satellites, kind))
+
+    def _gnss(self):
+        """The satellites of the constellations that exist."""
         s = self.scenario.space
         if s.orbits == "broadcast":
             source = orbit_sources.broadcast(self.nav)
@@ -98,7 +121,8 @@ class World:
     def satellites(self) -> list[str]:
         """Satellites of the wanted constellations."""
         s = self.scenario.space
-        return [x for x in orbit_sources.satellites_of(self.orbits) if x[0] in s.systems and x not in s.exclude]
+        letters = s.systems + "".join(c.system for c in self.scenario.constellations)
+        return [x for x in orbit_sources.satellites_of(self.orbits) if x[0] in letters and x not in s.exclude]
 
     @cached_property
     def channels(self) -> dict[str, int]:
@@ -116,6 +140,8 @@ class World:
 
     def satellite_type(self, sat: str) -> str:
         """Type of a satellite in the antenna file, empty if it is unknown."""
+        if any(sat[0] in c.system for c in self.scenario.constellations):
+            return ""
         antenna = self.antex.satellite(sat, self.scenario.epochs[0])
         return antenna.type.strip() if antenna is not None else ""
 

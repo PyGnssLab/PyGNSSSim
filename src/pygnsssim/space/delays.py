@@ -40,6 +40,8 @@ class GroupDelay(Effect):
             for letter in np.unique(links.system[rows]):
                 here = np.flatnonzero(links.system[rows] == letter) + rows.start
                 names = [str(s) for s in links.names[here]]
+                if not any(self._orbits.has(s) for s in names):                                        # own satellites have no message
+                    continue
                 for i, signal in enumerate(links.signals[letter]):
                     key = (k, letter, i)                      # the delays are the same a moment before and after the epoch
                     if key not in self._table or self._table[key].size != here.size:

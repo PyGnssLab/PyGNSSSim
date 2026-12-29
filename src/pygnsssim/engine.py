@@ -37,13 +37,14 @@ from .geometry import RATE_STEP, observe
 from .motion import sensors
 from .motion.imu import Imu
 from .motion.platform import AttitudeFromMotion, AttitudeTable, Platform, ned_axes, read_attitude
-from .motion.trajectory import Static, Waypoints, read_trajectory
+from .motion.trajectory import OrbitPath, Static, Waypoints, read_trajectory
 from .motion.vehicles import Drive
 from .products.collection import ProductSet
 from .receiver.clock import ReceiverClock
 from .receiver.profiles import profile
 from .scenario.config import DEFAULT_SIGNALS, Receiver, Scenario
 from .signals.catalog import sends
+from .space.constellation import Constellation
 from .truth import Truth
 from .world import World
 
@@ -217,10 +218,13 @@ def _measure(scenario: Scenario, config, body: Platform) -> PlatformData:
     return out
 
 
-def _trajectory(scenario: Scenario, receiver: Receiver):
+def _trajectory(scenario: Scenario, world: World, receiver: Receiver):
     marker = receiver.marker()
     if marker is not None:
         return Static(marker)
+    if receiver.orbit is not None:
+        orbit = Constellation(system="Z", name=receiver.name, **receiver.orbit).orbits(scenario, world.erp if scenario.space.erp != "auto" else None)
+        return OrbitPath(orbit, scenario.start)
     return _path(scenario, receiver.trajectory)
 
 
@@ -255,9 +259,9 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, without, bod
     clock = ReceiverClock(**settings) if "receiver-clock" not in without else ReceiverClock(None)
     offset, drift = clock.simulate(seconds, scenario.streams("receiver-clock")(receiver.name))
     body = bodies[receiver.platform] if receiver.platform is not None else None
-    path = _trajectory(scenario, receiver) if body is None else None
+    path = _trajectory(scenario, world, receiver) if body is None else None
     turn = euler_to_matrix(*np.radians(np.asarray(receiver.orientation, dtype=float)))
-    tilted = body is not None or bool(np.any(receiver.orientation))
+    tilted = body is not None or bool(np.any(receiver.orientation)) or receiver.orbit is not None
     delta = np.array([receiver.antenna_delta[1], receiver.antenna_delta[2], receiver.antenna_delta[0]], dtype=float)
     movers = [e for e in chain if e.stage == "site"]
 
@@ -275,7 +279,10 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, without, bod
                                  np.radians(receiver.elevation_mask), world.channels)
     for links in (now, before, after):
         if tilted:
-            axes = ned_axes(links.receiver_xyz) if body is None else body.axes(seconds - offset + links.shift)
+            if body is None and receiver.orbit is None:
+                axes = ned_axes(links.receiver_xyz)
+            else:
+                axes = (body or path).axes(seconds - offset + links.shift)
             links.antenna_axes = axes @ turn
         if not isinstance(path, Static):
             h = 0.05

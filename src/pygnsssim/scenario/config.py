@@ -35,6 +35,8 @@ from pygnsslab.coords import geodetic_to_ecef
 
 from ..randomness import RandomStreams
 from ..receiver.profiles import profile
+from ..signals.custom import register
+from ..space.constellation import Constellation
 
 #: effects that a simulation has unless they are switched off, by the level of detail
 DEFAULT_EFFECTS = {
@@ -151,6 +153,8 @@ class Receiver:
     xyz: list | None = None
     #: a file, or a list of points [seconds, latitude, longitude, height]; instead of a position
     trajectory: str | list | None = None
+    #: orbit of the receiver, for a receiver on a satellite: settings of :class:`pygnsssim.space.constellation.Constellation` for one satellite
+    orbit: dict | None = None
     #: name of a platform that carries the antenna, instead of a position, and the place there: forward, right, down [m]
     platform: str | None = None
     lever_arm: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
@@ -201,6 +205,7 @@ class Scenario:
     products: Products = field(default_factory=Products)
     receivers: list[Receiver] = field(default_factory=list)
     platforms: list[Platform] = field(default_factory=list)
+    constellations: list[Constellation] = field(default_factory=list)
     effects: dict = field(default_factory=dict)
     #: folder of the scenario file; relative paths start there
     folder: Path = field(default_factory=Path)
@@ -223,13 +228,22 @@ class Scenario:
         if len(set(names)) < len(names):
             raise ValueError("two receivers have the same name")
         for r in self.receivers:
-            given = [k for k in ("position", "xyz", "trajectory", "platform") if getattr(r, k) is not None]
+            given = [k for k in ("position", "xyz", "trajectory", "platform", "orbit") if getattr(r, k) is not None]
             if len(given) != 1:
-                raise ValueError(f"receiver {r.name!r}: exactly one of position, xyz, trajectory and platform is needed, not {given or 'none'}")
+                raise ValueError(f"receiver {r.name!r}: exactly one of position, xyz, trajectory, platform and orbit is needed, not {given or 'none'}")
             if r.platform is not None and r.platform not in [p.name for p in self.platforms]:
                 raise ValueError(f"receiver {r.name!r}: there is no platform {r.platform!r}")
             if r.platform is not None and any(r.antenna_delta):
                 raise ValueError(f"receiver {r.name!r}: on a platform the place of the antenna is its lever_arm, not antenna_delta")
+        letters = [s for c in self.constellations for s in c.system]
+        if len(set(letters)) < len(letters) or set(letters) & set(self.space.systems):
+            raise ValueError("every constellation needs its own letter, which is not in [space] systems")
+        for c in self.constellations:
+            for letter in c.system:
+                if c.signals:
+                    DEFAULT_SIGNALS[letter] = register(letter, c.name, c.signals)
+                elif letter not in "GRECJIS":
+                    raise ValueError(f"constellation {c.name!r}: signals are needed for the new letter {letter}")
         if len({p.name for p in self.platforms}) < len(self.platforms):
             raise ValueError("two platforms have the same name")
 
@@ -259,6 +273,10 @@ class Scenario:
                     out.pop(name, None)
                 else:
                     out[name] = {**out.get(name, {}), **options}
+        if receiver.orbit is not None:
+            for name in ("troposphere", "turbulence", "solid-earth-tide", "pole-tide"):
+                out.pop(name, None)
+            out["receiver-relativity"] = {}
         for source in (self.effects, receiver.effects):
             for name, options in source.items():
                 options = dict(options)
@@ -278,14 +296,15 @@ class Scenario:
         products = _build(Products, data.pop("products", {}), "products")
         receivers = [_build(Receiver, r, "receiver") for r in data.pop("receiver", [])]
         platforms = [_build(Platform, p, "platform") for p in data.pop("platform", [])]
+        constellations = [_build(Constellation, c, "constellation") for c in data.pop("constellation", [])]
         effects = dict(data.pop("effects", {}))
         if data:
-            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, products, platform, receiver, effects")
-        known = {f.name for f in dataclasses.fields(cls)} - {"space", "products", "receivers", "platforms", "effects", "folder"}
+            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, constellation, products, platform, receiver, effects")
+        known = {f.name for f in dataclasses.fields(cls)} - {"space", "products", "receivers", "platforms", "constellations", "effects", "folder"}
         for k in head:
             if k not in known:
                 raise ValueError(f"[scenario]: unknown setting {k!r}; available: {', '.join(sorted(known))}")
-        return cls(**head, space=space, products=products, receivers=receivers, platforms=platforms, effects=effects, folder=Path(folder))
+        return cls(**head, space=space, products=products, receivers=receivers, platforms=platforms, constellations=constellations, effects=effects, folder=Path(folder))
 
     @classmethod
     def read(cls, path) -> Scenario:
@@ -299,6 +318,7 @@ class Scenario:
         head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "run", "vary", "level")}
         head["start"] = str(self.start)
         return {"scenario": head, "space": dataclasses.asdict(self.space), "products": dataclasses.asdict(self.products),
+                "constellation": [{k: v for k, v in dataclasses.asdict(c).items() if v is not None} for c in self.constellations],
                 "platform": [{k: v for k, v in dataclasses.asdict(p).items() if v is not None} for p in self.platforms],
                 "receiver": [{k: v for k, v in dataclasses.asdict(r).items() if v is not None} for r in self.receivers],
                 "effects": {k: dict(v) for k, v in self.effects.items()}}

@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.6.0 (2026-12-29)
+
+New systems.
+
+- Own constellations: Walker patterns, elements, two-line elements, almanacs of GPS; together with the real ones or alone; simulated clocks.
+- Numerical propagation of orbits: EGM2008, Sun, Moon, sunlight, drag, relativity. Precession, nutation and Earth rotation of the IERS Conventions (new dependency: pyerfa).
+- Own signals with frequency, modulation and power; link budget.
+- Receivers in orbit, with satellites below the horizon, and the relativistic rate of their clock.
+- Number of satellites and DOP values all over the Earth: `pygnsssim coverage`.
+- Validation of the propagation with an independent program and with real satellites.
+
 ## 0.5.0 (2026-12-29)
 
 Experiments.

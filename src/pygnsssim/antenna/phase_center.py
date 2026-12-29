@@ -60,6 +60,8 @@ class SatelliteAntenna(Effect):
             rows = links.rows_of_satellite(j)
             if not rows.size:
                 continue
+            if any(sat[0] in c.system for c in self._world.scenario.constellations):                   # the table of own satellites is that of the phase centre
+                continue
             antenna = self._world.antex.satellite(sat, links.epochs[0])
             if antenna is None:
                 self._world.warn(f"no antenna calibration of {sat}: its phase centre offset is zero")

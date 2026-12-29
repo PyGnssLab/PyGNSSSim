@@ -1,0 +1,60 @@
+******** Week 261 almanac for PRN-05 ********
+ID:                         05
+Health:                     000
+Eccentricity:               0.5752563477E-002
+Time of Applicability(s):  405504.0000
+Orbital Inclination(rad):   0.9707845353
+Rate of Right Ascen(r/s):  -0.7623174679E-008
+SQRT(A)  (m 1/2):           5153.550293
+Right Ascen at Week(rad):  -0.2387229888E+001
+Argument of Perigee(rad):   1.233704049
+Mean Anom(rad):             0.2562418658E+001
+Af0(s):                    -0.1688003540E-003
+Af1(s/s):                   0.0000000000E+000
+week:                        261
+
+******** Week 261 almanac for PRN-13 ********
+ID:                         13
+Health:                     000
+Eccentricity:               0.7909297943E-002
+Time of Applicability(s):  405504.0000
+Orbital Inclination(rad):   0.9708804091
+Rate of Right Ascen(r/s):  -0.7863184676E-008
+SQRT(A)  (m 1/2):           5153.595703
+Right Ascen at Week(rad):  -0.1151137608E+001
+Argument of Perigee(rad):   0.925392636
+Mean Anom(rad):             0.1915216209E+001
+Af0(s):                     0.6418228149E-003
+Af1(s/s):                   0.3637978807E-011
+week:                        261
+
+******** Week 261 almanac for PRN-15 ********
+ID:                         15
+Health:                     000
+Eccentricity:               0.1550722122E-001
+Time of Applicability(s):  405504.0000
+Orbital Inclination(rad):   0.9345622155
+Rate of Right Ascen(r/s):  -0.8194627053E-008
+SQRT(A)  (m 1/2):           5153.566406
+Right Ascen at Week(rad):  -0.1443226500E+001
+Argument of Perigee(rad):   1.300832561
+Mean Anom(rad):             0.1242172402E+001
+Af0(s):                     0.1478195190E-003
+Af1(s/s):                   0.3637978807E-011
+week:                        261
+
+******** Week 261 almanac for PRN-30 ********
+ID:                         30
+Health:                     000
+Eccentricity:               0.7034301758E-002
+Time of Applicability(s):  405504.0000
+Orbital Inclination(rad):   0.9357666301
+Rate of Right Ascen(r/s):  -0.8034620388E-008
+SQRT(A)  (m 1/2):           5153.600586
+Right Ascen at Week(rad):  -0.2427045228E+000
+Argument of Perigee(rad):  -2.492319556
+Mean Anom(rad):            -0.7943795909E+000
+Af0(s):                    -0.4072189331E-003
+Af1(s/s):                   0.7275957614E-011
+week:                        261
+

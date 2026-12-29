@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.5, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.6, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -18,7 +18,7 @@ It is made for people who develop and test positioning methods, plan measurement
 pip install "git+https://github.com/PyGnssLab/PyGNSSSim.git"
 ```
 
-Python 3.11 or newer; NumPy and pygnsslab are installed with it.
+Python 3.11 or newer; NumPy, pygnsslab and pyerfa are installed with it.
 
 ## First simulation
 
@@ -46,7 +46,8 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 
 * GPS, Galileo, BeiDou and the other constellations, code, phase, Doppler and signal strength on several frequencies
 * satellites from broadcast ephemerides or from precise orbits and clocks of a real day
-* receivers at rest or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
+* own constellations: Walker patterns, elements, two-line elements, almanacs; numerical propagation of the orbits; own signals; coverage of the Earth
+* receivers at rest, in orbit, or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
 * platforms with several antennas, lever arms, attitude and an inertial measurement unit
 * troposphere (standard atmosphere with Niell, GPT3, VMF3, turbulence), ionosphere (broadcast model, IONEX maps, NeQuick G, second order, scintillation), relativity, group delays
 * receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; profiles from geodetic receivers to telephones

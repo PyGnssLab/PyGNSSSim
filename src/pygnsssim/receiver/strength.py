@@ -10,6 +10,8 @@
     The median of four telephones under the open sky: hardly any dependence on the elevation above 20 degrees, because their antennas have no preferred
     direction.
 
+Signals of own constellations have a link budget instead, see :mod:`pygnsssim.signals.custom`.
+
 The first two rest on own measurements at real stations, ``validation/signal_strength.py``, the last one on ``validation/smartphones.py``.  ``offset`` [dB] is
 added, for example -8 for a simple antenna; ``satellite_sigma`` [dB] makes some satellites stronger than others; ``fluctuation`` [dB] with the correlation time
 ``fluctuation_time`` [s] stands for the interference with reflections.
@@ -21,7 +23,7 @@ import numpy as np
 
 from ..effects import Contribution, Effect, register
 from ..randomness import correlated_noise
-from ..signals.catalog import strength
+from ..signals.catalog import LINKS, strength
 
 #: telephones: elevation [deg], strength of the lower (L5, E5, L2) and of the upper band (L1, E1) [dB-Hz]
 PHONE = ((10.0, 22.0, 40.0, 70.0), (27.8, 33.8, 32.8, 31.6), (32.3, 38.8, 40.0, 37.2))
@@ -52,6 +54,8 @@ class SignalStrength(Effect):
                 if letter + signal in self.signals:
                     zenith, horizon = self.signals[letter + signal]
                     value[rows, i] = horizon + (zenith - horizon) * s[rows]
+                elif letter + signal in LINKS:
+                    value[rows, i] = LINKS[letter + signal].strength(links.distance[rows], links.frequency[rows, i], s[rows])
                 elif self.model == "simple":
                     value[rows, i] = self.horizon + (self.zenith - self.horizon) * s[rows]
                 elif self.model == "phone":
