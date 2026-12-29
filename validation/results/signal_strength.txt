@@ -1,0 +1,8 @@
+ZIMM  TRIMBLE NETR9, TRM29659.00     NONE
+  S1C: horizon  34.3, zenith  52.4 dB-Hz, deviation of the line 0.6 dB;  medians 7°:35.6 14°:38.8 25°:42.3 35°:45.5 45°:48.0 56°:49.4 65°:50.2 74°:51.0 82°:52.1
+  S2W: horizon  15.4, zenith  53.4 dB-Hz, deviation of the line 2.5 dB;  medians 7°:22.2 14°:25.2 25°:30.8 35°:35.9 45°:39.3 56°:42.1 65°:50.8 74°:55.1 82°:55.6
+  S2X: horizon  36.2, zenith  51.5 dB-Hz, deviation of the line 0.5 dB;  medians 7°:37.1 14°:40.3 25°:42.8 35°:45.5 44°:47.3 57°:49.6 63°:49.7 73°:50.5 83°:50.8
+  S5X: horizon  26.8, zenith  42.8 dB-Hz, deviation of the line 0.1 dB;  medians 15°:31.0 25°:33.5 35°:36.0 44°:37.8 57°:40.2 65°:41.3 75°:42.4 83°:42.6
+ZIM2  TRIMBLE NETR9, TRM59800.00     NONE
+  S1C: horizon  33.6, zenith  52.3 dB-Hz, deviation of the line 0.6 dB;  medians 5°:34.3 14°:38.5 25°:42.0 35°:45.2 45°:47.6 56°:49.1 65°:49.9 74°:50.9 82°:52.2
+  S2W: horizon  14.9, zenith  52.8 dB-Hz, deviation of the line 2.6 dB;  medians 5°:21.1 14°:24.3 25°:29.9 35°:35.7 45°:38.7 56°:41.6 65°:49.6 74°:54.7 82°:55.5

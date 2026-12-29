@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygnsssim"
+version = "0.1.0"
+description = "GNSS simulator: observations and matching products at the level of precise point positioning, with every effect kept apart"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "PyGNSSLab" }]
+keywords = ["GNSS", "simulation", "GPS", "Galileo", "RINEX", "PPP", "RTK", "geodesy"]
+classifiers = [
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy>=1.26",
+    "pygnsslab @ git+https://github.com/PyGnssLab/pygnsslab.git",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+dev = ["pytest>=7", "pytest-xdist>=3", "ruff>=0.5", "matplotlib>=3.7"]
+
+[project.scripts]
+pygnsssim = "pygnsssim.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/PyGnssLab/PyGNSSSim"
+Issues = "https://github.com/PyGnssLab/PyGNSSSim/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"pygnsssim.scenario" = ["library/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "network: needs internet access (deselected by default)",
+    "external: needs another program such as RTKLIB or GNSS-SDR (skipped if it is not installed)",
+]
+addopts = "-m 'not network'"
+
+[tool.ruff]
+line-length = 150
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "NPY"]
+ignore = ["E741", "B028"]

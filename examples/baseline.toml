@@ -1,0 +1,20 @@
+# Two receivers 4 km apart, GPS and Galileo, one hour; the navigation file is part of the test data.
+[scenario]
+name = "baseline"
+start = 2024-04-09T00:15:00
+duration = "1h"
+interval = 30
+seed = 3
+
+[space]
+systems = "GE"
+orbits = "broadcast"
+nav = "../tests/data/BRDC00IGS_R_20241000000_02H_MN.rnx.gz"
+
+[[receiver]]
+name = "BASE"
+position = [46.8771, 7.4653, 956.4]
+
+[[receiver]]
+name = "ROVE"
+position = [46.9071, 7.4953, 900.0]

@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install RTKLIB
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rtklib
+      - name: Install
+        run: pip install -e ".[dev]" scipy
+      - name: Style
+        run: ruff check src tests docs validation
+      - name: Test
+        run: pytest -q -n auto
