@@ -34,7 +34,7 @@ import numpy as np
 from pygnsslab.coords import geodetic_to_ecef
 
 from ..randomness import RandomStreams
-from ..receiver.profiles import profile
+from ..receiver.profiles import Profile, profile
 from ..signals.custom import register
 from ..space.constellation import Constellation
 
@@ -165,7 +165,7 @@ class Receiver:
     antenna_delta: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     antenna: str = ""
     elevation_mask: float = 5.0
-    #: kind of receiver, a name of :data:`pygnsssim.receiver.profiles.PROFILES`: options of the effects for level "realistic"
+    #: kind of receiver, a name of :data:`pygnsssim.receiver.profiles.PROFILES` or a file that ``pygnsssim fit`` wrote: options of the effects for level "realistic"
     profile: str = "geodetic"
     #: ``{"G": ["1C", "2W"]}``; constellations that are not named have the default signals
     signals: dict = field(default_factory=dict)
@@ -265,11 +265,16 @@ class Scenario:
         p = Path(name).expanduser()
         return p if p.is_absolute() else self.folder / p
 
+    def profile(self, receiver: Receiver) -> Profile:
+        """Clock, signals and options of the effects of this kind of receiver."""
+        name = receiver.profile
+        return profile(self.path(name) if str(name).endswith(".toml") else name)
+
     def effect_options(self, receiver: Receiver) -> dict[str, dict]:
         """Name -> options of the effects of one receiver, in no particular order."""
         out: dict[str, dict] = {n: {} for n in DEFAULT_EFFECTS[self.level]}
         if self.level == "realistic":
-            for name, options in profile(receiver.profile).effects.items():
+            for name, options in self.profile(receiver).effects.items():
                 if options is None:
                     out.pop(name, None)
                 else:

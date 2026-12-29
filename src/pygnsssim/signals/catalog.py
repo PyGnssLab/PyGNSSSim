@@ -100,6 +100,11 @@ def noise_correction(system: str, signal: str) -> tuple[float, float, float, flo
     return NOISE.get(_SIMILAR.get(name[:2], "G1C"), NOISE.get("G1C", (1.0, 1.0, 1.0, 1.0)))
 
 
+def of_signal(table: dict, name: str) -> dict | tuple:
+    """Entry of ``table`` for a signal such as ``G2L``, or for its band ``G2``; empty if there is none."""
+    return table.get(name) or table.get(name[:2]) or {}
+
+
 def sends(kind: str, signal: str) -> bool:
     """Whether a satellite of the type ``kind`` (antenna file) sends the signal."""
     for start, signals in SENT:

@@ -27,6 +27,7 @@ pygnsssim new scenario.toml          # an example scenario with comments
 pygnsssim run scenario.toml -o out   # downloads the broadcast ephemerides of the day
 pygnsssim budget scenario.toml       # size of every effect, and what it does to the position
 pygnsssim close scenario.toml        # compute the position with pygnsslab and compare it with the truth
+pygnsssim fit my_receiver.rnx        # adjust a simulated receiver to a real one
 ```
 
 or in Python:
@@ -53,7 +54,8 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 * receivers at rest, in orbit, or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
 * platforms with several antennas, lever arms, attitude and an inertial measurement unit
 * troposphere (standard atmosphere with Niell, GPT3, VMF3, turbulence), ionosphere (broadcast model, IONEX maps, NeQuick G, second order, scintillation), relativity, group delays
-* receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; profiles from geodetic receivers to telephones
+* receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; profiles from geodetic receivers to telephones,
+  or of your own receiver, adjusted to a RINEX file
 * multipath: reflections at ground, walls, water, or a random process with the size found at real stations
 * antennas of satellites and receivers, phase wind-up, tides, code and phase biases: precise point positioning with integer ambiguities gives the true position back
 * product files that belong to the observations (SP3, clocks, biases, Earth rotation, attitude, ionosphere maps, navigation messages), exact or with the errors of a product line
@@ -81,7 +83,6 @@ and every effect that is left out makes the agreement worse. Noise and multipath
 
 * Without a product with quaternions the satellites have their nominal attitude, also in the shadow of the Earth; only for Galileo the published laws are applied there.
 * Reflections come from planes only.
-* The profile of low-cost receivers was not adjusted to a real one.
 
 Simulated files carry the comment `SIMULATED DATA, NOT MEASURED` in their header. The software writes files; it does not transmit signals.
 

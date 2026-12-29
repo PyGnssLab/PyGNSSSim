@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.10.0 (2026-12-29)
+
+Receivers like real ones.
+
+- `pygnsssim fit`: measures strength, noise, multipath, slips, gaps, horizon and clock of a receiver at rest from its RINEX file, simulates the same day, and corrects the settings until both agree. It writes a profile for scenarios, the scenario of the day, and a report. `--compare` tests a profile with other observations.
+- Profiles can be files: `profile = "my_receiver.toml"`.
+- Receivers find rising satellites later than they lose setting ones: `acquisition` and `search` of `tracking-noise`.
+- Strength of the signals: tables by elevation for single signals, steps in which receivers write it (`resolution`), error of the reported value (`noise`). `tracking-noise` and `multipath-random` have tables for single signals as well.
+- Changed: the profile `low-cost` has measured numbers now, medians of four receivers u-blox ZED-F9P. Its errors are smaller than those of the former guess, and its strength comes in steps of 1 dB.
+- Validation with six real receivers, other days, point positions and a zero baseline: `validation/receiver_fit.py`.
+
 ## 0.9.1 (2026-12-29)
 
 Two official documents that were not available before.

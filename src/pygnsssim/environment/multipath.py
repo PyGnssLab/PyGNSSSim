@@ -37,7 +37,7 @@ from pygnsslab.constants import C
 
 from ..effects import Contribution, Effect, register
 from ..randomness import correlated_noise
-from ..signals.catalog import modulation
+from ..signals.catalog import modulation, of_signal
 from .surfaces import permittivity
 
 
@@ -227,16 +227,26 @@ class RandomMultipath(Effect):
 
     Standard deviation ``floor + size exp(-E / decay)`` with the elevation E, ``size`` and ``floor`` [m] for the code (``code``, ``code_floor``) and
     the phase (``phase``, ``phase_floor``), ``decay`` and ``phase_decay`` [deg].  ``time`` [s]: correlation time.  The defaults describe stations of
-    permanent networks.
+    permanent networks.  ``signals``: tables for single signals, ``{G1C = {elevation = [...], code = [...], phase = [...], time = 60}}``, elevation [deg] and
+    standard deviations [m]; what is missing follows from the other options.
     """
 
     stage = "environment"
     deterministic = False
 
     def __init__(self, code: float = 0.25, code_floor: float = 0.05, decay: float = 25.0, phase: float = 0.003, phase_floor: float = 0.0005, phase_decay: float = 15.0,
-                 time: float = 75.0):
+                 time: float = 75.0, signals: dict | None = None):
         self.code, self.code_floor, self.decay = float(code), float(code_floor), float(decay)
         self.phase, self.phase_floor, self.phase_decay, self.time = float(phase), float(phase_floor), float(phase_decay), float(time)
+        self.signals = {}
+        for name, v in (signals or {}).items():
+            wrong = set(v) - {"elevation", "code", "phase", "time"}
+            if wrong or "elevation" not in v:
+                raise ValueError(f"multipath-random: {name} needs 'elevation' and may have 'code', 'phase' and 'time'" + (f", not {wrong.pop()!r}" if wrong else ""))
+            table = {k: np.asarray(x, dtype=float) if k != "time" else float(x) for k, x in v.items()}
+            if any(table[k].shape != table["elevation"].shape for k in ("code", "phase") if k in table) or np.any(np.diff(table["elevation"]) <= 0):
+                raise ValueError(f"multipath-random: the lists of {name} need the same length and ascending elevations")
+            self.signals[name] = table
 
     def __call__(self, links, random) -> Contribution:
         code, phase = np.zeros(links.shape), np.zeros(links.shape)
@@ -251,6 +261,9 @@ class RandomMultipath(Effect):
             k = links.epoch_index[rows]
             for i, signal in enumerate(links.signals[sat[0]]):
                 rng = random(sat, signal)
-                code[rows, i] = code_size[rows] * correlated_noise(rng, t, 1.0, self.time)[k]
-                phase[rows, i] = phase_size[rows] * correlated_noise(rng, t, 1.0, self.time)[k]
+                own = of_signal(self.signals, sat[0] + signal)
+                time = own.get("time", self.time)
+                a, b = (np.interp(e[rows], own["elevation"], own[name]) if name in own else size[rows] for name, size in (("code", code_size), ("phase", phase_size)))
+                code[rows, i] = a * correlated_noise(rng, t, 1.0, time)[k]
+                phase[rows, i] = b * correlated_noise(rng, t, 1.0, time)[k]
         return Contribution(code=code, phase=phase)

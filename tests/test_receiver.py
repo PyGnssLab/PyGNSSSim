@@ -6,7 +6,7 @@ from pygnsslab import io
 
 import pygnsssim as ps
 from pygnsssim.receiver.clock import ReceiverClock
-from pygnsssim.receiver.profiles import PROFILES
+from pygnsssim.receiver.profiles import FILES, PROFILES
 
 
 def test_noise_follows_the_strength(baseline):
@@ -146,7 +146,7 @@ def test_smoothing(baseline):
     assert again.code["smoothing"][first[900], 0] == 0 and again.code["smoothing"][first[899], 0] != 0
 
 
-@pytest.mark.parametrize("name", list(PROFILES))
+@pytest.mark.parametrize("name", [*PROFILES, *FILES])
 def test_profiles(baseline, name):
     baseline["scenario"].update(level="realistic", duration="10min")
     baseline["space"]["antex"] = "auto"
@@ -158,7 +158,7 @@ def test_profiles(baseline, name):
     own = {"phone-tracking"} if name == "smartphone" else {"tracking-noise", "multipath-random"}
     assert own | {"turbulence"} <= set(r.truth.code)
     if name == "low-cost":
-        assert r.truth.code["multipath-random"].std() > 0.8
+        assert 0.2 < r.truth.code["multipath-random"].std() < 0.9 and np.nanmax(r.observations.grid("G", "S1C") % 1.0) == 0.0
     baseline["receiver"][0]["profile"] = "wrong"
     with pytest.raises(ValueError, match="available"):
         ps.simulate(baseline)

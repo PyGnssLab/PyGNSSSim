@@ -86,6 +86,32 @@ The simulated yaw angle near noon and midnight was compared with the quaternions
 while two satellites (E13, E34) were turning. The quaternions of CODE jump to the other side there, by 54° and 170° from one minute to the next, which no satellite can do; the simulated
 satellites go on to the side to which they began to turn, as the published law says. Everywhere else the difference is 0.01° or less.
 
+## Receivers adjusted to real ones
+
+`validation/receiver_fit.py` tests `pygnsssim fit` with six receivers: three stations with u-blox ZED-F9P and patch antennas in Wrocław (Marut, 2022), the same receiver with the antenna
+ANN-MB-00 (Sieradzki and Paziewski, 2025), and the geodetic stations WTZS (Septentrio PolaRx5TR) and ZIM2 (Leica GR50).
+
+* **Known settings.** From one simulated day the settings of the simulation are found again: white part of the code 25.0 cm (true 25.0) and 15.4 cm (15.0), slow part at 45° 56 cm and 53 cm
+  (55), its correlation time 102 s and 98 s (100), strengths within 0.3 dB, noise of the phase within 30 %.
+* **Another day.** The settings of one day are used for another day of the same receiver, with other random numbers. Simulated divided by real numbers, all signals and elevations:
+
+| receiver | changes of the strength | changes of the code | changes of the phase | time with a signal | change of positions between epochs, east, north, up [m], real / simulated |
+|---|---|---|---|---|---|
+| BX03, u-blox | 1.00 ± 9 % | 0.98 ± 11 % | 0.99 ± 9 % | +2.7 % | 0.67 0.83 2.27 / 0.64 0.84 2.18 |
+| BX06, u-blox | 1.01 ± 12 % | 0.99 ± 14 % | 0.99 ± 8 % | +5.5 % | 0.71 0.99 1.65 / 0.57 0.78 1.32 |
+| BX09, u-blox | 1.08 ± 18 % | 0.97 ± 15 % | 1.01 ± 10 % | +5.1 % | 0.74 1.43 2.19 / 0.67 0.92 1.37 |
+| WTZS, Septentrio | 1.02 ± 11 % | 1.03 ± 18 % | 1.00 ± 22 % | +2.0 % | 0.21 0.28 0.54 / 0.16 0.24 0.35 |
+| ZIM2, Leica | 1.01 ± 14 % | 0.95 ± 23 % | 0.98 ± 16 % | +4.7 % | 0.08 0.11 0.19 / 0.09 0.12 0.18 |
+
+  The positions (point positioning with two frequencies, GPS and Galileo) were not used for the settings. The simulated ones scatter as much as the real ones at two receivers and up to 37 % less at the
+  others: real errors have longer tails than the normal distribution of the simulation. The time with a signal differs mainly below 10°.
+* **Zero baseline.** The difference of two u-blox at one antenna gives the noise of the code at 45 dB-Hz: 12.9 cm for GPS L1 C/A, 11.0 cm for L2C, 8.6 cm for Galileo E1, 7.1 cm for E5b. It
+  lasts for about ten seconds. The white part that a single receiver gives at an interval of 30 s scatters between 2 and 21 cm for L1 C/A; only the sum with the slow part is reliable. The
+  settings of the u-blox receivers have the noise of the zero baseline.
+* **Profile `low-cost`,** the median of the four u-blox, against the station BX12, which it does not contain: strength +0.1 ± 0.7 dB, time with a signal +2 %, changes of the code 1.10 ± 22 %, of
+  the phase 1.13 ± 14 %. At an interval of one second the code changes 1.3 times as much as that of the real receiver: reflections change more smoothly than the random process of the
+  simulation. Reflections that are computed (`multipath`, `ground-reflection`) do not have this fault.
+
 ## Closure with pygnsslab
 
 | case | difference to the truth |
@@ -227,4 +253,4 @@ most types; those of GPS IIR within a factor of two, because these clocks do not
 
 ## Not validated yet
 
-Errors between real buildings (scene, channel of a vehicle), the size of the errors of low-cost receivers (between geodetic receivers and telephones), the frequency of cycle slips, and scintillation against real observations.
+Errors between real buildings (scene, channel of a vehicle), low-cost receivers in motion or between buildings, the frequency of cycle slips, and scintillation against real observations.

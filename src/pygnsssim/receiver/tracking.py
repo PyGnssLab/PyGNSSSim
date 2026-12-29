@@ -22,6 +22,11 @@ Loss of lock
     A signal below ``threshold`` is not tracked, and needs some time to be acquired again.  The loop also loses the phase if its lag and three standard
     deviations of the noise exceed 45 degrees; a lag below 15 degrees is always tolerated.
 
+Rising satellites
+    A receiver searches for new satellites one after the other.  It finds them only when they are stronger than needed for tracking (``acquisition``), and at a random
+    moment of the round of its search, which takes the time ``search``.  Passes therefore begin at a higher elevation than they end: a geodetic receiver at Wettzell gets
+    GPS L1 C/A at 3.3 degrees and 33 dB-Hz in the median and follows it down to 1.8 degrees and 21 dB-Hz (``validation/receiver_fit.py``).
+
 References
 ----------
 * Kaplan and Hegarty (2017): noise of phase and frequency lock loops
@@ -38,7 +43,10 @@ from pygnsslab.constants import C
 
 from ..effects import Contribution, Effect, register
 from ..randomness import correlated_noise
-from ..signals.catalog import modulation, noise_correction
+from ..signals.catalog import modulation, noise_correction, of_signal
+
+#: settings of single signals of the effect ``tracking-noise``
+OWN = {"code", "code_slope", "phase", "phase_slope", "threshold", "acquisition", "search"}
 
 
 def phase_noise(cn0, wavelength, bandwidth: float, integration: float) -> np.ndarray:
@@ -57,10 +65,14 @@ def rate_noise(cn0, wavelength, bandwidth: float, integration: float) -> np.ndar
 class TrackingNoise(Effect):
     """Noise of code, phase and Doppler from the signal strength and the settings of the loops; signals below the threshold are lost.
 
-    ``pll``, ``fll``, ``dll``: bandwidths [Hz]; ``spacing`` [s] between early and late correlator; ``bandwidth`` [Hz] of the receiver; ``integration``
-    [s]; ``calibrated``: correct the formulas with the measurements at real receivers; ``threshold`` [dB-Hz]; ``reacquisition`` [s]; ``common``: part
-    (0 to 1) of the variance of the noise that all signals of a satellite share, as in receivers whose loops help each other; ``stress``: influence of
-    the motion.
+    ``pll``, ``fll``, ``dll``: bandwidths [Hz]; ``spacing`` [s] between early and late correlator; ``bandwidth`` [Hz] of the receiver; ``integration`` [s];
+    ``calibrated``: correct the formulas with the measurements at real receivers; ``threshold`` [dB-Hz]; ``reacquisition`` [s]; ``acquisition`` [dB-Hz]:
+    strength that the signal of a rising satellite must reach (default: ``threshold``), ``search`` [s]: after that it is found at a random time up to this one;
+    ``common``: part (0 to 1) of the variance of the noise that all signals of a satellite share, as in receivers whose loops help each other; ``stress``:
+    influence of the motion.
+
+    ``signals``: measured noise of single signals or bands in place of the formulas, ``{G1C = {code = 0.12, code_slope = 1.0, phase = 0.001, phase_slope = 1.0}}``,
+    with the sizes [m] at 45 dB-Hz and ``size * 10^(-slope (C/N0 - 45) / 20)``; also ``threshold``, ``acquisition`` and ``search`` of the signal.
     """
 
     stage = "receiver"
@@ -68,11 +80,17 @@ class TrackingNoise(Effect):
 
     def __init__(self, pll: float = 15.0, fll: float = 1.0, dll: float = 0.25, spacing: float = 5e-8, bandwidth: float = 4e7, integration: float = 0.02,
                  calibrated: bool = True, threshold: float = 15.0, reacquisition: float = 5.0, common: float = 0.0,
-                 stress: bool = True):
+                 stress: bool = True, acquisition: float = 0.0, search: float = 0.0, signals: dict | None = None):
         self.pll, self.fll, self.dll = float(pll), float(fll), float(dll)
         self.spacing, self.bandwidth, self.integration = float(spacing), float(bandwidth), float(integration)
         self.calibrated, self.threshold, self.reacquisition = bool(calibrated), float(threshold), float(reacquisition)
         self.common, self.stress = float(common), bool(stress)
+        self.signals = {k: dict(v) for k, v in (signals or {}).items()}
+        for name, v in self.signals.items():
+            wrong = set(v) - OWN
+            if wrong:
+                raise ValueError(f"tracking-noise: {name} has no option {wrong.pop()!r}; available: {', '.join(sorted(OWN))}")
+        self.acquisition, self.search = float(acquisition), float(search)
         if not 0.0 <= self.common <= 1.0:
             raise ValueError("tracking-noise: common must be between 0 and 1")
 
@@ -84,17 +102,24 @@ class TrackingNoise(Effect):
     def sigma(self, system: str, signal: str, wavelength: float, cn0) -> tuple[np.ndarray, np.ndarray]:
         """Standard deviations of code and phase [m] for a strength ``cn0`` [dB-Hz]."""
         cn0 = np.asarray(cn0, dtype=float)
-        if not self.calibrated:
-            return self.formula(system, signal, wavelength, cn0)
-        code, phase = self.formula(system, signal, wavelength, 45.0)
-        a, b, c, d = noise_correction(system, signal)
         x = (cn0 - 45.0) / 20.0
-        return code * a * 10.0 ** (-b * x), phase * c * 10.0 ** (-d * x)
+        if self.calibrated:
+            code, phase = self.formula(system, signal, wavelength, 45.0)
+            a, b, c, d = noise_correction(system, signal)
+            code, phase = code * a * 10.0 ** (-b * x), phase * c * 10.0 ** (-d * x)
+        else:
+            code, phase = self.formula(system, signal, wavelength, cn0)
+        own = of_signal(self.signals, system + signal)
+        if "code" in own:
+            code = own["code"] * 10.0 ** (-own.get("code_slope", 1.0) * x)
+        if "phase" in own:
+            phase = own["phase"] * 10.0 ** (-own.get("phase_slope", 1.0) * x)
+        return code, phase
 
     def __call__(self, links, random) -> Contribution:
         code, phase, rate = (np.zeros(links.shape) for _ in range(3))
         cn0 = np.maximum(links.cn0, 5.0)
-        lost = links.cn0 < self.threshold
+        lost = np.zeros(links.shape, dtype=bool)
         lag = np.zeros(len(links))
         if self.stress and links.jerk is not None:
             lag = np.sum(links.jerk[links.epoch_index] * links.direction, axis=1) / (self.pll / 0.7845) ** 3       # the range gets shorter: the phase is behind
@@ -113,6 +138,7 @@ class TrackingNoise(Effect):
                 if not np.isfinite(f):
                     continue
                 wavelength, s = C / f, cn0[rows, i]
+                lost[rows, i] = self._unlocked(sat[0] + signal, links.cn0[rows, i], k, t, random(sat, signal, "acquisition"))
                 rng = random(sat, signal)
                 # numbers for all epochs, so that they do not depend on when the satellite is visible
                 w = [correlated_noise(rng, t, 1.0, v) for v in loops]
@@ -127,6 +153,22 @@ class TrackingNoise(Effect):
                     last = np.maximum.accumulate(np.where(lost[rows, i], t[k], -np.inf))
                     lost[rows, i] = t[k] - last < self.reacquisition
         return Contribution(code=code, phase=phase, rate=rate, lost=lost)
+
+    def _unlocked(self, name: str, cn0: np.ndarray, k: np.ndarray, t: np.ndarray, rng) -> np.ndarray:
+        """Epochs without lock from the strength at the epochs ``k`` of one signal.  Satellites that are there at the first epoch are tracked already."""
+        own = of_signal(self.signals, name)
+        least = own.get("threshold", self.threshold)
+        out = cn0 < least
+        needed, search = max(own.get("acquisition", self.acquisition), least), own.get("search", self.search)
+        if needed <= least and search <= 0.0:
+            return out
+        times = search * rng.uniform(size=t.size)                                                        # one number per epoch: passes do not depend on each other
+        begin = np.flatnonzero(np.concatenate([[k[0] > 0], np.diff(k) > 1]))
+        for a, b in zip(begin, [*begin[1:], k.size][: begin.size], strict=True):
+            strong = np.flatnonzero(cn0[a:b] >= needed)
+            found = a + strong[t[k[a + strong]] >= t[k[a + strong[0]]] + times[k[a]]] if strong.size else strong
+            out[a: found[0] if found.size else b] = True
+        return out
 
 
 @register("cycle-slips")
