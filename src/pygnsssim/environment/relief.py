@@ -146,11 +146,20 @@ class Horizon:
         """Tangent of the elevation that a satellite needs, to be seen from every cell of the grid in the direction away from the antenna."""
         return self._at(self.beyond, grid.ring, grid.azimuth)
 
+    def before(self, antenna: float, ring, azimuth) -> np.ndarray:
+        """Steepest view (tangent) from the antenna to the relief on the way to places at the distance ``ring`` in the direction ``azimuth``: what is lower is hidden."""
+        if self._inner is None or self._inner[0] != antenna:
+            rise = (self.height - antenna) / self.ring[:, None]
+            self._inner = antenna, np.vstack([np.full(rise.shape[1], -np.inf), np.maximum.accumulate(rise, axis=0)[:-1]])
+        return self._at(self._inner[1], ring, azimuth)
+
     def inwards(self, grid: Grid, antenna: float) -> np.ndarray:
         """Whether every cell of the grid sees the antenna."""
-        rise = (self.height - antenna) / self.ring[:, None]
-        before = np.vstack([np.full(rise.shape[1], -np.inf), np.maximum.accumulate(rise, axis=0)[:-1]])
-        return (grid.height - antenna) / grid.ring >= self._at(before, grid.ring, grid.azimuth) - 0.5 * grid.depth / grid.ring * np.abs(grid.outward) - 1e-6
+        return (grid.height - antenna) / grid.ring >= self.before(antenna, grid.ring, grid.azimuth) - 0.5 * grid.depth / grid.ring * np.abs(grid.outward) - 1e-6
+
+    def surface(self, x, y) -> np.ndarray:
+        """Height of the relief at places, from the nearest point of the rays."""
+        return self._at(self.height, np.hypot(x, y), np.arctan2(x, y))
 
 
 @dataclass
@@ -180,6 +189,8 @@ class Reflector:
         end = np.clip((grid.ring / grid.ring[-1] - 0.5) / 0.5, 0.0, 1.0)
         self.end = np.cos(0.5 * np.pi * end) ** 2
         self.beyond = None if horizon is None else horizon.outwards(grid)
+        #: weight of the cells for each direction, a function of the number of the direction and of the cell
+        self.mask = None
         self._visible: tuple | None = None
 
     def field(self, elevation: float, azimuth: float, height: float, wavelength: float, time: float = 0.0, plane: tuple[float, float, float] = (0.0, 0.0, 0.0),
@@ -199,6 +210,7 @@ class Reflector:
         out = np.zeros(len(elevation), dtype=complex)
         for a in range(0, len(elevation), together):
             part = slice(a, a + together)
+            self._first = a
             out[part] = self._sum(elevation[part], azimuth[part], height[part], wavelength, time[part], plane, scattered, None if frame is None else frame[part])
         return out
 
@@ -236,6 +248,10 @@ class Reflector:
         g, k = self.grid, 2.0 * np.pi / wavelength
         s = np.column_stack([np.cos(elevation) * np.sin(azimuth), np.cos(elevation) * np.cos(azimuth), np.sin(elevation)])
         m, i, weight = self._cells(s, height, plane, wavelength)
+        if self.mask is not None and i.size:
+            weight = weight * self.mask(self._first + m, i)
+            keep = weight > 0.0
+            m, i, weight = m[keep], i[keep], weight[keep]
         if not i.size:
             return np.zeros(len(s), dtype=complex)
         ring, sn, cs, a, b = g.ring[i], self.sine[i], self.cosine[i], g.outward[i], g.sideward[i]
@@ -271,6 +287,11 @@ class Reflector:
         wave = front * whole
         return np.bincount(m, wave.real, len(s)) + 1j * np.bincount(m, wave.imag, len(s))
 
+    def response_to(self, to, back, bisector, wavelength: float) -> np.ndarray:
+        """Response of a level antenna to the waves from the direction ``to`` (3,) that places of the first cover reflect with the normal ``bisector`` into ``back``."""
+        n = len(back)
+        return self._response(np.asarray(to)[None], np.zeros(n, dtype=int), back, bisector, wavelength, np.zeros(1), np.zeros(n, dtype=int), None)
+
     def _response(self, s, m, back, bisector, wavelength, time, cover, frame) -> np.ndarray:
         """Response of the antenna to the wave that every cell reflects towards it, relative to the direct wave of its direction ``m``."""
         # the direct right-handed waves
@@ -305,11 +326,18 @@ def _edge(u) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _scattered(lost, bragg) -> np.ndarray:
-    """exp(-g) times the sum over m of g^m / (m! m) exp(-b / (4 m)) for g = ``lost`` and b = ``bragg``."""
+    """exp(-g) times the sum over m of g^m / (m! m) exp(-b / (4 m)) for g = ``lost`` and b = ``bragg``; from g = 20 on its limit exp(-b / (4 g)) / g."""
+    very = lost > 20.0
+    if np.any(very):
+        out = np.exp(-bragg / (4.0 * np.maximum(lost, 1.0))) / np.maximum(lost, 1.0)
+        if not np.all(very):
+            out = np.where(very, out, 0.0)
+            out[~very] = _scattered(lost[~very], bragg[~very])
+        return out
     out, term = np.zeros_like(lost), np.exp(-lost)
-    for m in range(1, 40):
+    for m in range(1, 60):
         term = term * lost / m
         out += term / m * np.exp(-bragg / (4.0 * m))
-        if m > 3 and np.max(term, initial=0.0) < 1e-6:
+        if m > max(3.0, np.max(lost, initial=0.0)) and np.max(term, initial=0.0) < 1e-6:
             break
     return out

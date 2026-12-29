@@ -61,11 +61,13 @@ How this list is kept:
 * Griffiths J, Choi K (2012) IGS Classic Products, Status and Towards the Future. 2012 IGS Workshop, 23 July 2012, Opening Plenary Session. <https://geodesy.noaa.gov/web/science_edu/presentations_library/files/griffiths-classic_prods.pdf>
 * Groves PD (2013) Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems, 2nd edn. Artech House, Boston. ISBN 978-1-60807-005-3
 * Harris CR, et al. (2020) Array programming with NumPy. Nature 585:357-362. doi:10.1038/s41586-020-2649-2
+* Hasselmann K, Barnett TP, Bouws E, Carlson H, Cartwright DE, Enke K, Ewing JA, Gienapp H, Hasselmann DE, Kruseman P, Meerburg A, Müller P, Olbers DJ, Richter K, Sell W, Walden H (1973) Measurements of wind-wave growth and swell decay during the Joint North Sea Wave Project (JONSWAP). Ergänzungsheft zur Deutschen Hydrographischen Zeitschrift, Reihe A(8), Nr. 12. The equations are taken from Williams et al. (2026)
 * Hauschild A (2017a) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
 * Hauschild A (2017b) Combinations of Observations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 583-604. doi:10.1007/978-3-319-42928-1_20
 * Hernández-Pajares M, Juan JM, Sanz J (2006) Medium-scale traveling ionospheric disturbances affecting GPS measurements: Spatial and temporal analysis. Journal of Geophysical Research: Space Physics 111(A7), 2005JA011474. doi:10.1029/2005JA011474
 * Humphreys TE, Psiaki ML, Hinks JC, O'Hanlon B, Kintner PM (2009) Simulating Ionosphere-Induced Scintillation for Testing GPS Receiver Phase Tracking Loops. IEEE Journal of Selected Topics in Signal Processing 3(4):707-715. doi:10.1109/JSTSP.2009.2024130
 * Humphreys TE, Psiaki ML, Kintner PM (2010) Modeling the Effects of Ionospheric Scintillation on GPS Carrier Phase Tracking. IEEE Transactions on Aerospace and Electronic Systems 46(4):1624-1637. doi:10.1109/TAES.2010.5595583
+* Hwang PA (2019) Variable spectral slope and nonequilibrium surface wave spectrum. <https://arxiv.org/abs/1906.07998>
 * Kaplan ED, Hegarty CJ (eds) (2017) Understanding GPS/GNSS: Principles and Applications, 3rd edn. Artech House. ISBN 978-1-63081-058-0. Not consulted itself; standard source of the noise formulas of the loops
 * Kasdin NJ (1995) Discrete simulation of colored noise and stochastic processes and 1/f/sup α/ power law noise generation. Proceedings of the IEEE 83(5):802-827. doi:10.1109/5.381848
 * Kersten T, Schön S (2017) GPS code phase variations (CPV) for GNSS receiver antennas and their effect on geodetic parameters and ambiguity resolution. Journal of Geodesy 91(6):579-596. doi:10.1007/s00190-016-0984-8
@@ -102,6 +104,7 @@ How this list is kept:
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
 * Sieradzki R, Paziewski J (2025) The low-cost zero-baseline GNSS dataset collected with different antennas. Zenodo. doi:10.5281/zenodo.15789590
+* Soulat F, Caparrini M, Germain O, Lopez-Dekker P, Taani M, Ruffini G (2004) Sea state monitoring using coastal GNSS-R. Geophysical Research Letters 31(21):L21303. doi:10.1029/2004GL020680. <https://arxiv.org/abs/physics/0406029>
 * Takasu T (2013) RTKLIB ver. 2.4.2 Manual, April 29, 2013. <https://github.com/tomojitakasu/RTKLIB/blob/master/doc/manual_2.4.2.pdf>
 * Thorsos EI (1988) The validity of the Kirchhoff approximation for rough surface scattering using a Gaussian roughness spectrum. The Journal of the Acoustical Society of America 83(1):78-92. doi:10.1121/1.396188
 * Treuhaft RN, Lanyi GE (1986) The Effect of the Dynamic Wet Troposphere on VLBI Measurements. TDA Progress Report 42-84 (October-December 1985), Jet Propulsion Laboratory, 1-17. <https://ipnpr.jpl.nasa.gov/progress_report/42-84/84A.PDF>
@@ -113,6 +116,7 @@ How this list is kept:
 * Wanninger L (2012) Carrier-phase inter-frequency biases of GLONASS receivers. Journal of Geodesy 86(2):139-148. doi:10.1007/s00190-011-0502-y
 * Wanninger L, Beer S (2015) BeiDou satellite-induced code pseudorange variations: diagnosis and therapy. GPS Solutions 19(4):639-648. doi:10.1007/s10291-014-0423-3
 * Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
+* Williams HH, Mueller ME, Deike L (2026) Observations and empirical functions for the ocean surface wave spectrum. <https://arxiv.org/abs/2606.28165>
 * Williams SDP (2003) The effect of coloured noise on the uncertainties of rates estimated from geodetic time series. Journal of Geodesy 76(9-10):483-494. doi:10.1007/s00190-002-0283-4
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303
 * Yan P, Jin R, Zhang J, Wang CW, Hsu LT (2026) Jackknife ARAIM: Efficient GNSS Integrity Monitoring for Simultaneous Faults under Non-Gaussian Errors. arXiv:2507.04284v3. <https://arxiv.org/abs/2507.04284>

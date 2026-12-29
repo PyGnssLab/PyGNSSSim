@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.12.0 (2026-12-29)
+
+The sea.
+
+- `landscape` with `water`: level from tidal constituents, surges, air pressure or the record of a gauge; coasts as quay, beach or elevation model with a waterline that moves; waves from wind and fetch, and swell. Waves weaken the regular reflection and add one that changes with time.
+- `landscape` with `structures`: ships, piers and buildings, at rest or on their way. They hide satellites and parts of the surface and reflect, also by way of the water.
+- Values that change with time may have `storms`.
+- The table of the surroundings has the level of the water, height and period of the waves, and the wind.
+- Validation against a surface of single waves, a coherence time measured at a coast, and one day of the IGS station BRST in the harbour of Brest: `validation/sea.py`.
+- Corrected: `landscape` did not use the wider zones that uneven ground needs, although the documentation of 0.11.0 said so. The reflected wave above undulating ground, furrows and elevation models had an error of 8 to 40 % instead of about 10 % or less. Level and sloping ground were not affected.
+- Corrected: power scattered by roughness of more than about 10 cm was too small.
+
 ## 0.11.0 (2026-12-29)
 
 The ground in three dimensions.
