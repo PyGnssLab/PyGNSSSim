@@ -44,7 +44,7 @@ from pygnsslab.coords import ecef_to_enu, ecef_to_geodetic, geodetic_to_ecef
 
 from ..effects import Contribution, Effect, register
 from ..signals.catalog import modulation
-from .multipath import Antenna, combine, reflect
+from .multipath import antenna_of, combine, reflect
 from .surfaces import permittivity
 
 
@@ -381,7 +381,7 @@ class SceneEffect(Effect):
     [[latitude, longitude], ...]; ``file``: OpenStreetMap, GeoJSON, CityGML (with ``zero`` and ``turn``, see :meth:`Scene.add_citygml`) or OBJ;
     ``height`` [m] of its buildings that have none of their own; ``surface`` of all buildings; ``trees``: tables ``{position = [east, north], radius,
     bottom, top}``; ``ground``: surface of the ground, or ``"none"``; ``order`` of the reflections, 0 to 2; ``diffraction``; ``distance`` [m]: buildings
-    farther away are not looked at; ``leaves``: attenuation of leaves [dB/m], and ``leaves_most`` [dB]; ``pattern``, ``shielding``, ``spacing``,
+    farther away are not looked at; ``leaves``: attenuation of leaves [dB/m], and ``leaves_most`` [dB]; ``antenna``, ``pattern``, ``shielding``, ``spacing``,
     ``bandwidth``: as for the effect ``multipath``; signals weakened below ``least`` [dB] are lost.
     """
 
@@ -389,12 +389,12 @@ class SceneEffect(Effect):
 
     def __init__(self, origin: list | None = None, buildings: list | None = None, file: str = "", trees: list | None = None, ground: str = "concrete", order: int = 1,
                  diffraction: bool = True, distance: float = 300.0, height: float = 10.0, surface: str = "concrete", leaves: float = 0.25, leaves_most: float = 28.0,
-                 pattern: float = 1.0, shielding: float = 10.0, spacing: float = 5e-8, bandwidth: float = 4e7,
-                 least: float = -30.0, zero: list | None = None, turn: float = 0.0):
+                 pattern: float | None = None, shielding: float | None = None, spacing: float = 5e-8, bandwidth: float = 4e7,
+                 least: float = -30.0, zero: list | None = None, turn: float = 0.0, antenna: str | None = None):
         self.origin, self.buildings, self.file, self.trees = origin, list(buildings or []), file, list(trees or [])
         self.ground, self.order, self.diffraction, self.distance = ground, int(order), bool(diffraction), float(distance)
         self.height, self.surface, self.leaves, self.leaves_most = float(height), surface, float(leaves), float(leaves_most)
-        self.antenna, self.spacing, self.bandwidth = Antenna(pattern, shielding), float(spacing), float(bandwidth)
+        self.antenna, self.spacing, self.bandwidth = antenna_of(antenna, "turnstile", pattern, shielding), float(spacing), float(bandwidth)
         self.least, self.zero, self.turn = float(least), zero, float(turn)
         if self.order not in (0, 1, 2):
             raise ValueError("scene: the order of the reflections must be 0, 1 or 2")

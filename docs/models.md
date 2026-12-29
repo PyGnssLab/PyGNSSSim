@@ -44,6 +44,7 @@ Which model stands behind which effect, where it is implemented, and how it was 
 | `scene` | rays between buildings: blocked, reflected once or twice, diffracted at a knife edge; attenuation by leaves; the receiver follows the strongest wave | ITU-R P.526; ITU-R P.833; ITU-R P.2040; Braasch (2017) | `environment/scene.py` | points along the rays; Fermat's principle; Fresnel integrals of SciPy; `multipath` for the ground alone |
 | `ground-reflection` | as `multipath`, with a height that changes, a layer of snow, bending in the atmosphere | Nievinski and Larson (2014b); Zavorotny et al. (2010); Bennett (1982); Santamaría-Gómez and Watson (2017) | `environment/ground_reflection.py`, `analysis/reflectometry.py` | gnssrefl finds the heights; matrices of a stratified medium |
 | `landscape` | sum of the waves of all cells of a surface in three dimensions (Kirchhoff), both polarisations, shadows, coherent and scattered waves of roughness, patches with other surfaces | Olson (2021); Thorsos (1988); Nievinski and Larson (2014b); Zavorotny et al. (2010); Bennett (1982) | `environment/relief.py`, `environment/landscape.py` | exact reflection at planes, Fresnel's integral at an edge, random surfaces, published relation of phase and moisture: `validation/landscape.py` |
+| antennas for reflections: `geodetic`, `patch-10`, `patch-15`, `patch-20` | response to waves of both polarisations from all directions, with phases, by frequency; computed from the construction of the antenna with the method of moments | Rao et al. (1982); International GNSS Service (2024); Westfall (1997); Westfall and Stephenson (1999) | `environment/multipath.py`, `environment/antennas.txt` | energy, echo of a disc, reflections at the real station BRST, published errors of heights: `validation/antennas.py`, `validation/sea.py` |
 | terrain and soil of `landscape` | slope, elevation models, random undulation, furrows; moisture that changes with time and depth | McColl et al. (2017); Zavorotny et al. (2010); Olson (2021); ITU-R P.527 (2021) | `environment/terrain.py` | correlation of the heights, layers against the solution for one layer |
 | water of `landscape` | level from tides, surges and air pressure; coast, quay or beach with a moving waterline; wind waves by wind and fetch, swell; regular and changing reflection | Hasselmann et al. (1973); Pierson and Moskowitz (1964); Williams et al. (2026); Hwang (2019); Soulat et al. (2004); Petit and Luzum (2010) | `environment/water.py` | surface of single waves, coherence time measured at a coast, a real day at a harbour: `validation/sea.py` |
 | structures of `landscape` | ships, piers and buildings as boxes, at rest or moving: hidden direct waves and places, reflections directly and by way of the water | ITU-R P.526 (2019); Braasch (2017); Nievinski and Larson (2014b) | `environment/structures.py` | sum over the side of a ship: `validation/sea.py` |
@@ -76,6 +77,26 @@ Which model stands behind which effect, where it is implemented, and how it was 
 | corrections of orbits, clocks, biases | IGS SSR (message 4076), differences between broadcast ephemerides and products | IGS SSR (2020) | `products/stream.py` | definition of the document applied to the decoded messages; point positioning with RTKLIB |
 | random numbers | PCG64, named streams; Gauss-Markov processes | O'Neill (2014); Harris et al. (2020); Gelb (1974) | `randomness.py` | statistics in the tests |
 
+## Adjusted numbers
+
+Numbers that were adjusted to observations or published relations, and what they were compared with afterwards. An agreement with the data of the second column proves nothing; only the third one is a test.
+
+| quantity | adjusted to | independent test |
+|---|---|---|
+| noise of the tracking loops | two receivers at one antenna, 2026-10-12 | the same receivers three days later |
+| random multipath of the code | five IGS stations | five other stations |
+| random multipath of the phase | ZIM2, POTS | ONSA, WTZS, HERS |
+| strengths of geodetic receivers, their noise and steps | ten stations; fifteen stations | none |
+| profile `low-cost` | four u-blox receivers | a fifth one |
+| profile `smartphone` | four telephones | none |
+| plants: `loss`, `delay` | relations of the program gnssrefl for amplitude, phase and wet weight | none |
+| waves at Brest in `validation/sea.py` | by hand, 0.15 m | none |
+| antenna `geodetic` | **nothing**; computed from its construction | reflections and frequencies at BRST, moisture of soil, errors of heights at tide gauges |
+| waves, coherence time, glittering of the sea | **nothing** | surface of single waves, measured coherence time |
+
+Until version 0.13 the antenna of `landscape` was an ideal turnstile whose phase for left-handed waves (`turn = -90`) had been adjusted to 1.48 % of moisture per degree. Methods for soil moisture could therefore not be tested
+with it, and the amplitude grew with the moisture, against observations.
+
 ## Defaults that are not physics
 
 * **Oscillators.** The noise levels of the quartz oscillators are quoted from a paper that takes them from a textbook which was not consulted itself. They set the size of the
@@ -88,9 +109,10 @@ Which model stands behind which effect, where it is implemented, and how it was 
 * **Shielding of the antenna.** 10 dB against left-handed waves and waves from below in `multipath` is a choice, not a measured value of an antenna.
 * **Buildings.** Walls are smooth planes of one material, and large against the zone of the reflection. The receiver follows the strongest wave; how fast real receivers change over is not modelled. Behind a building the
   weakened wave goes around the nearest edge, with several buildings around the one with the longest detour. Signals more than 30 dB weaker are lost (`least`).
-* **Antenna above soil.** In `landscape` the response of the antenna to left-handed waves has a phase of -90° against an ideal turnstile (`turn`). This number was chosen because bare soil then
-  gives the change of the phase that the program gnssrefl supposes, 1.48 % of the volume per degree; an ideal turnstile gives none. It is not the measured property of an antenna. The height that
-  is found becomes some centimetres larger than the true one, 6 cm above dry soil. With measured gains (`gain`) or another `turn` this changes.
+* **Antennas for reflections.** `geodetic` in `landscape` is computed from the construction of one antenna, the Trimble Zephyr Geodetic; other makes differ. Its feeds, dielectric, radome and what is below it are left out,
+  and the resistance of its ground plane is the middle of what a patent names. The height that is found is larger than the true one: 8 to 11 cm above soil (5 to 30°), about 20 cm above the sea for satellites below 12° and 7 to 9 cm above.
+  Choke rings are missing, because the construction of their element was not found. For small antennas on metal plates even the sign of the relation between moisture and phase depends on the size of the plate
+  (`patch-10`, `patch-15`, `patch-20`). With `gain` a measured antenna can be used, with or without phases. The older effects `multipath`, `ground-reflection` and `scene` keep the ideal turnstile unless `antenna` is given.
 * **Relief.** The approximation of Kirchhoff holds for structures that are larger than the wavelength and not steep; waves that are reflected twice are left out. Zones of reflection far away from
   the main one are cut off; above uneven ground this leaves an error of about a tenth of the reflected wave. Roughness below the size of the cells has a Gaussian correlation.
 * **Soil.** Moisture is uniform within the ground or a patch. The equations of ITU-R P.527 give no water effect for very dry soils with much clay; the permittivity stays that of the dry soil there.
@@ -98,9 +120,9 @@ Which model stands behind which effect, where it is implemented, and how it was 
   have no direction. Troughs and crests reflect equally well, and waves do not hide each other. The changes of the reflection are equal for signals of one frequency and
   independent for different satellites. The receiver averages the strength over one second (`average`). Tides from constituents leave out their modulation over 18.6 years.
 * **Structures.** Boxes with plane faces. Real hulls are curved and have superstructures; their reflections are weaker and less regular (`roughness`). Waves between two boxes are left out.
-* **Plants.** `loss = 2.5` and `delay = 0` in `canopy` are not physics. An even layer with the permittivity of ITU-R P.527 has the attenuation that radiometers find, but it weakens the oscillation of the strength too
-  little and changes its phase by +77° for 0.5 kg/m² of water, where observations have about -17°. The two factors were chosen with the relations that the program gnssrefl uses. Amplitudes agree within 0.06 up to
-  1 kg/m²; phases have the right sign up to 0.5 kg/m² but are too small, and from 0.75 kg/m² on the sign is wrong. The numbers come from grass and crops; shrubs and trees are something else. Single leaves and rows are not seen.
+* **Plants.** `loss = 2.5` and `delay = 0` in `canopy` are not physics. An even layer with the permittivity of ITU-R P.527 has the attenuation that radiometers find, but it changes the phase of the oscillation by +100° for 0.5 kg/m² of
+  water, where observations have about -17°. The two factors were chosen with the relations that the program gnssrefl uses, together with the turnstile of version 0.13, and not changed for the computed antenna: amplitudes now agree within
+  0.02 up to 0.5 kg/m² and are too small beyond, phases are within 8° up to 0.75 kg/m², with 1 kg/m² the sign is wrong. The numbers come from grass and crops; shrubs and trees are something else. Single leaves and rows are not seen.
 * **Snow.** One layer with one density; layers of ice within it are left out. Melting water that leaves the snow does not make the soil wetter. `uneven` (2 cm) is an assumption. Snow smooths nothing: furrows
   keep their shape below it.
 * **Frozen soil.** An extension of ITU-R P.527, whose equations are made for liquid water: 7 % of the volume stays liquid at -1 °C and 2 % at -10 °C, whatever the texture (`unfrozen`). The temperature of the soil

@@ -302,7 +302,7 @@ def test_campaign(baseline, tmp_path, capsys):
     data["effects"].update({"noise": {}, "signal-strength": {"satellite_sigma": 1.0}})
     parts = days(ps.Scenario.from_dict(data))
     assert [(str(p.start)[:16], p.duration, p.day) for p in parts] == [("2024-04-08T23:30", 1740.0, 1), ("2024-04-09T00:00", 1800.0, 2)]
-    assert all(p.origin == parts[0].start for p in parts) and file_name("roof 1", parts[1]) == "ROOF00XXX_S_20241000000_31M_60S_MO"
+    assert all(p.origin == parts[0].start for p in parts) and file_name("roof 1", parts[1]) == "ROOF00XXX_S_20241000000_31M_01M_MO"
     data["scenario"].update(start="2024-04-09T00:00:00", duration="50min")
     long = ps.simulate(data).first.truth.links.notes["environment"]["moisture_ground"]
     data["scenario"].update(start="2024-04-09T00:40:00", duration="10min", origin="2024-04-09T00:00:00", day=2)
@@ -314,7 +314,7 @@ def test_campaign(baseline, tmp_path, capsys):
     assert a.links.cn0 == pytest.approx(b.links.cn0, abs=1e-4) and not np.allclose(a.code["noise"], b.code["noise"])
     data["scenario"].update(start="2024-04-09T00:00:00", duration="20min", day=0)
     files = run(data, tmp_path / "a", workers=1)
-    assert [p.name for p in files] == ["BASE00XXX_S_20241000000_21M_60S_MO.rnx", "baseline_BASE_environment.csv"]
+    assert [p.name for p in files] == ["BASE00XXX_S_20241000000_21M_01M_MO.rnx", "baseline_BASE_environment.csv"]
     from pygnsssim.receiver.profiles import write_toml
 
     data["scenario"]["start"] = str(data["scenario"]["start"])

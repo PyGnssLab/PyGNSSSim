@@ -1,0 +1,16 @@
+   BRST00FRA TRIMBLE ALLOY         38 signals, noise 0.171 dB, steps of 0.062 dB
+   BRUX00BEL SEPT POLARX5TR        32 signals, noise 0.049 dB, steps of 0.062 dB
+   GANP00SVK TRIMBLE ALLOY         32 signals, noise 0.297 dB, steps of 1.000 dB
+   GOP600CZE SEPT POLARX5          34 signals, noise 0.074 dB, steps of 0.250 dB
+   GRAZ00AUT SEPT POLARX5          20 signals, noise 0.060 dB, steps of 0.062 dB
+   HERS00GBR SEPT POLARX5TR        36 signals, noise 0.096 dB, steps of 0.062 dB
+   ISTA00TUR LEICA GR25            28 signals, noise 0.153 dB, steps of 1.000 dB
+   JOZ200POL TRIMBLE NETR9         17 signals, noise 0.294 dB, steps of 1.000 dB
+   KIR000SWE SEPT POLARX5          27 signals, noise 0.048 dB, steps of 0.062 dB
+   LEIJ00DEU JAVAD TRE_3 DELTA     54 signals, noise 0.117 dB, steps of 0.250 dB
+   MATE00ITA LEICA GR30            37 signals, noise 0.056 dB, steps of 0.062 dB
+   METG00FIN SEPT POLARX5          35 signals, noise 0.038 dB, steps of 0.031 dB
+   ONSA00SWE SEPT POLARX5TR        30 signals, noise 0.049 dB, steps of 0.062 dB
+   WTZR00DEU LEICA GR50            48 signals, noise 0.203 dB, steps of 1.000 dB
+   ZIM200CHE LEICA GR50            42 signals, noise 0.056 dB, steps of 0.062 dB
+median of 15 stations: noise 0.074 dB, steps 0.0620 dB

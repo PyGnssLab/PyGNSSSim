@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import os
+import tempfile
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -42,7 +43,9 @@ def file_name(receiver: str, scenario: Scenario) -> str:
     text = str(start)
     minutes = int(np.ceil((scenario.duration + scenario.interval) / 60.0 - 1e-9))
     length = "01D" if minutes == 1440 else f"{minutes // 60:02d}H" if minutes % 60 == 0 and minutes < 6000 else f"{min(minutes, 99):02d}M"
-    interval = f"{int(round(scenario.interval)):02d}S" if scenario.interval >= 1.0 else f"{int(round(1.0 / scenario.interval)):02d}Z"
+    seconds = int(round(scenario.interval))
+    interval = (f"{int(round(1.0 / scenario.interval)):02d}Z" if scenario.interval < 1.0 else f"{seconds // 3600:02d}H" if seconds % 3600 == 0
+                else f"{seconds // 60:02d}M" if seconds % 60 == 0 else f"{seconds:02d}S")
     station = "".join(c for c in receiver.upper() if c.isalnum())[:4].ljust(4, "0")
     return f"{station}00XXX_S_{text[:4]}{number:03d}{text[11:13]}{text[14:16]}_{length}_{interval}_MO"
 
@@ -66,8 +69,10 @@ def _one(task) -> list[tuple[str, str, dict]]:
             data.truth.write(folder / f"{stem}_truth.{truth}")
         out.append((name, str(path), {"epochs": data.truth.links.epochs, **(data.truth.links.notes.get("environment") or {})}))
     label = str(scenario.start)[:10]
-    for path in sim.products.write(folder):
-        Path(path).rename(folder / f"{label}_{Path(path).name}")
+    # days that are computed at the same time have product files of the same name: every day writes its own into a folder of its own first
+    with tempfile.TemporaryDirectory(dir=folder, prefix=f".{label}_") as own:
+        for path in sim.products.write(own):
+            os.replace(path, folder / f"{label}_{Path(path).name}")
     return out
 
 

@@ -12,11 +12,12 @@ The wave is computed at nodes along the path of every satellite.  Without the tu
 nodes it is interpolated with cubic polynomials.  Above the elevation ``highest`` only the plane counts, because the zones of reflection are small and near the antenna.
 
 Antenna
-    Above bare soil the phase of the oscillation of the strength follows the moisture of the soil; the program gnssrefl uses 1.48 % of the volume for one degree.
-    With an ideal turnstile the simulation has no such change.  The reflection coefficients of soil are nearly real; but the parts of right- and
-    left-handed waves in the reflection change with the moisture, because the angle of Brewster does, and if the antenna receives left-handed waves with another phase,
-    the phase of the sum changes.  With a quarter of a turn (``turn = -90``) the simulation follows the relation; this is the default.  It is a choice that fits a
-    published result, not the measured property of an antenna; set ``turn`` or ``gain`` if you have one.
+    What the moisture of the soil does to the oscillation of the strength, and how far the height that it gives is from the true one, depends on the response of the
+    antenna to waves from below, for both polarisations and with their phases.  The default ``antenna = "geodetic"`` was computed from the construction of a geodetic
+    antenna, see ``validation/antennas.py``, and not adjusted to relations of reflectometry.  ``"patch-10"``, ``"patch-15"`` and ``"patch-20"`` are small antennas on
+    metal
+    plates with these diameters in centimetres; for them even the sign of the relation between moisture and phase depends on the plate.  ``"turnstile"`` is the ideal
+    antenna of older versions with its settings.  ``gain`` takes measured responses.
 
 Everything that changes with time counts from the beginning of the campaign (``[scenario] origin``), so that the days of a long campaign can be computed one by one.
 
@@ -40,7 +41,7 @@ from ..effects import Contribution, Effect, register
 from ..signals.catalog import modulation
 from .ground_reflection import bending
 from .layers import Canopy, Covering, Snow
-from .multipath import Antenna, combine, reflect
+from .multipath import antenna_of, combine, reflect
 from .relief import Cover, Grid, Horizon, Reflector, reach, zones_for
 from .structures import Box
 from .terrain import Ground, Terrain, amount, later
@@ -114,18 +115,17 @@ class Landscape(Effect):
     ``structures``: list of ships, piers and buildings, see :class:`pygnsssim.environment.structures.Box`; ``scattered``: with the random waves of the roughness and of
     the sea; ``bending`` of the waves in the atmosphere with ``pressure`` [hPa] and ``temperature`` [deg C]; ``highest`` [deg]: elevation up to which land without
     water and structures is
-    looked at in detail; ``pattern``, ``shielding``, ``transition``, ``turn``, ``gain``: antenna, see :class:`pygnsssim.environment.multipath.Antenna` (``gain`` is
-    its table);
-    ``spacing``, ``bandwidth``: as for the effect ``multipath``; ``seed`` of the roughness.
+    looked at in detail; ``antenna``: ``"geodetic"``, ``"patch-10"``, ``"patch-15"``, ``"patch-20"`` or ``"turnstile"``; ``pattern``, ``shielding``,
+    ``transition``, ``turn``: settings of the turnstile, which select it; ``gain``: table of a measured antenna, see
+    :class:`pygnsssim.environment.multipath.Antenna`; ``spacing``, ``bandwidth``: as for the effect ``multipath``; ``seed`` of the roughness.
     """
 
     stage = "environment"
 
     def __init__(self, height=2.0, terrain: dict | None = None, ground: dict | None = None, patches: list | None = None, snow: dict | None = None,
-                 water: dict | None = None, structures: list | None = None, scattered: bool = True, bending: bool = True, pressure: float = 1010.0, temperature:
-                 float = 10.0, highest: float = 40.0,
-                 pattern: float = 1.0, shielding: float = 10.0, transition: float = 15.0, turn: float = -90.0, gain: list | None = None, spacing: float = 5e-8,
-                 bandwidth: float = 4e7, seed: int = 1):
+                 water: dict | None = None, structures: list | None = None, scattered: bool = True, bending: bool = True, pressure: float = 1010.0,
+                 temperature: float = 10.0, highest: float = 40.0, antenna: str | None = None, pattern: float | None = None, shielding: float | None = None,
+                 transition: float | None = None, turn: float | None = None, gain: list | None = None, spacing: float = 5e-8, bandwidth: float = 4e7, seed: int = 1):
         self.height, self.options, self.ground = height, dict(terrain or {}), _ground(ground or {})
         self.patches = [Patch(p) for p in patches or []]
         self.snow = None if snow is None else _made(Snow, snow, "snow")
@@ -135,8 +135,10 @@ class Landscape(Effect):
         self.structures = [_made(Box, b, "structures") for b in structures or []]
         self.scattered, self.bending, self.pressure, self.temperature = bool(scattered), bool(bending), float(pressure), float(temperature)
         self.highest, self.seed = float(highest), int(seed)
-        table = None if gain is None else tuple(tuple(float(v) for v in row) for row in gain)
-        self.antenna = Antenna(float(pattern), float(shielding), float(transition), table, float(turn))
+        ideal = antenna == "turnstile" or (antenna is None and any(v is not None for v in (pattern, shielding, turn)))
+        if ideal and gain is None and transition is None:
+            transition = 15.0                                                                          # a sudden change at the horizon disturbs the sum over the cells
+        self.antenna = antenna_of(antenna, "geodetic", pattern, shielding, transition, turn, gain)
         self.spacing, self.bandwidth = float(spacing), float(bandwidth)
         if np.any(amount(later(height), 0.0) <= 0):
             raise ValueError("landscape: the height of the antenna above the ground must be positive")

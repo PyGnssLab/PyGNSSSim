@@ -178,7 +178,7 @@ def test_waves_weaken_the_oscillation(baseline):
     """More wind, less oscillation at high elevations; the noise that the waves add is the same in every run."""
     def change(**water):
         """Influence of the reflections on the strength, against a sea so rough that no regular reflection is left."""
-        t = ps.simulate(shore(baseline, {"height": 5.0, "scattered": water.pop("scattered", False), "water": water})).first.truth
+        t = ps.simulate(shore(baseline, {"height": 5.0, "antenna": "turnstile", "scattered": water.pop("scattered", False), "water": water})).first.truth
         e = np.degrees(t.links.elevation)
         return t.links.cn0[(e > 30.0) & (e < 60.0)]
 

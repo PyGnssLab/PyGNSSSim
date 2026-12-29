@@ -65,12 +65,12 @@ class Profile:
 PROFILES = {
     "geodetic": Profile(
         clock={"oscillator": "tcxo", "steering": "continuous"},
-        effects={"signal-strength": {"model": "geodetic", "satellite_sigma": 1.0}, "tracking-noise": {},
+        effects={"signal-strength": {"model": "geodetic", "satellite_sigma": 1.0, "noise": 0.07, "resolution": 0.0625}, "tracking-noise": {},
                  "multipath-random": {"code": 0.20, "code_floor": 0.03}},
     ),
     "geodetic-smoothed": Profile(
         clock={"oscillator": "tcxo", "steering": "continuous"},
-        effects={"signal-strength": {"model": "geodetic", "satellite_sigma": 1.0}, "tracking-noise": {"dll": 0.02},
+        effects={"signal-strength": {"model": "geodetic", "satellite_sigma": 1.0, "noise": 0.07, "resolution": 0.0625}, "tracking-noise": {"dll": 0.02},
                  "multipath-random": {"code": 0.38, "code_floor": 0.08}},
     ),
     "smartphone": Profile(

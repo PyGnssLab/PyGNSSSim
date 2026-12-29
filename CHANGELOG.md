@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.14.0 (2026-12-29)
+
+Antennas that are computed, not adjusted. Results of `landscape` change: data for reflectometry should be simulated again.
+
+- `landscape` has a new default antenna, `geodetic`: its response to waves of both polarisations, with phases, by elevation and frequency, was computed from the construction of the Trimble Zephyr Geodetic (`validation/antennas.py`). Before, the phase of an ideal antenna had been adjusted to a published relation between the moisture of soil and the phase of the signal strength, so that this relation could not be tested; and the amplitude grew with the moisture, against observations. Now wetter soil turns the phase forward by one degree for about 1 % of water, linearly, and makes the oscillation weaker, without any adjustment.
+- `antenna = "patch-10"`, `"patch-15"`, `"patch-20"`: small antennas on metal plates. `antenna = "turnstile"`: the ideal antenna; `turn`, `shielding`, `pattern` and `transition` belong to it and select it, so that older scenarios with them run as before. `antenna` is also available in `multipath`, `ground-reflection` and `scene`.
+- `gain`: tables of measured antennas may have phases.
+- The profile `geodetic` reports signal strengths with the noise (0.07 dB) and steps (1/16 dB) of fifteen real stations.
+- The documentation has a table of all adjusted numbers and of what tests them.
+- Corrected: product files of campaigns could be mixed up between days that were computed at the same time.
+- Corrected: names of observation files with intervals of full minutes and hours (`10M`, `01H`).
+- Corrected: the comparison of heights at Brest was read as an error of the simulation; it only shows how far the simulated antenna moves heights.
+
 ## 0.13.0 (2026-12-29)
 
 The seasons.

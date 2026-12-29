@@ -34,7 +34,7 @@ from pygnsslab.constants import C
 
 from ..effects import Contribution, Effect, register
 from ..signals.catalog import modulation
-from .multipath import Antenna, combine, fresnel, reflect
+from .multipath import antenna_of, combine, fresnel, reflect
 from .surfaces import permittivity
 
 
@@ -86,16 +86,17 @@ class GroundReflection(Effect):
     ``height`` [m] of the antenna above the ground: a number, rows [seconds, height], or ``{mean, tides = [[amplitude, period [h], phase [deg]], ...]}``;
     ``surface``: as for the effect ``multipath``; ``layer``: ``{surface, depth}`` on the ground, ``depth`` [m] in the same forms as the height;
     ``roughness`` [m] of the upper surface; ``azimuth``: [from, to] [deg] clockwise, where the surface is; ``bending`` of the waves in the atmosphere with
-    ``pressure`` [hPa] and ``temperature`` [deg C]; ``pattern``, ``shielding``, ``spacing``, ``bandwidth``: as for the effect ``multipath``.
+    ``pressure`` [hPa] and ``temperature`` [deg C]; ``antenna``, ``pattern``, ``shielding``, ``spacing``, ``bandwidth``: as for the effect ``multipath``.
     """
 
     stage = "environment"
 
     def __init__(self, height=2.0, surface="sea water", layer: dict | None = None, roughness: float = 0.0, azimuth: list | None = None, bending: bool = True,
-                 pressure: float = 1010.0, temperature: float = 10.0, pattern: float = 1.0, shielding: float = 10.0, spacing: float = 5e-8, bandwidth: float = 4e7):
+                 pressure: float = 1010.0, temperature: float = 10.0, pattern: float | None = None, shielding: float | None = None, spacing: float = 5e-8,
+                 bandwidth: float = 4e7, antenna: str | None = None):
         self.height, self.surface, self.layer, self.roughness, self.azimuth = height, surface, layer, float(roughness), azimuth
         self.bending, self.pressure, self.temperature = bool(bending), float(pressure), float(temperature)
-        self.antenna, self.spacing, self.bandwidth = Antenna(float(pattern), float(shielding)), float(spacing), float(bandwidth)
+        self.antenna, self.spacing, self.bandwidth = antenna_of(antenna, "turnstile", pattern, shielding), float(spacing), float(bandwidth)
         permittivity(surface, 1.5e9)
         if layer is not None:
             if set(layer) != {"surface", "depth"}:
