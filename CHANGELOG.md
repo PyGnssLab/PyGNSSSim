@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.9.1 (2026-12-29)
+
+Two official documents that were not available before.
+
+- Integrity: the noise of receivers on aircraft was too large and now is that of accuracy designator B, and the list of fault hypotheses now is that of the reference algorithm of advanced RAIM, version 3.1. Its numerical example is a test.
+- Metadata files of samples follow the text of the ION standard: numbers in two's complement (`TC`), described as they are stored; floating point files have one as well.
+
 ## 0.9.0 (2026-12-29)
 
 Samples.

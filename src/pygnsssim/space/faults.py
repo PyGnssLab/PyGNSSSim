@@ -21,7 +21,7 @@ constellation together) per hour, and their mean duration.  The probability that
 
 References
 ----------
-* Yan et al. (2026): prior probabilities of satellite and constellation faults, table 3
+* ARAIM TSG (2019): probabilities of satellite and constellation faults, section 3.1
 * IS-GPS-200N (2022): ephemeris parameters, 20.3.3.4.3; health, 20.3.3.3.1.4
 
 Full entries: ``docs/references.md``.

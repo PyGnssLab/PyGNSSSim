@@ -4,8 +4,8 @@
    without faults and biases the level is exact: 1.01
 2. GPS alone, 4 January 2023: vertical protection level below 35 m, published about 86 % of the time;
    99.5 % of the time below 50 m, published: not at most places
-   without the four satellites of GPS III: 73 %; above 50 m at 93 % of the places
-   with the mean accuracy for them: 92 %; above 50 m at 26 % of the places
+   without the four satellites of GPS III: 74 %; above 50 m at 93 % of the places
+   with the mean accuracy for them: 93 %; above 50 m at 25 % of the places
 3. GPS and Galileo, 2026-06-01, broadcast ephemerides against precise orbits, faults of clocks (5 to 200 m) with 0.01 per satellite and hour
    detection
       epochs 288, with a faulty satellite 35
@@ -14,6 +14,6 @@
       error above the protection level without a warning: 0
    detection and exclusion
       epochs 288, with a faulty satellite 35
-      available (levels below 35 m vertically, 40 m horizontally, no warning): 99.7 %
+      available (levels below 35 m vertically, 40 m horizontally, no warning): 99.3 %
       warnings: 0 with a fault, 0 without
       error above the protection level without a warning: 0

@@ -14,12 +14,14 @@ How this list is kept:
 
 ## Standards and interface documents
 
+* ARAIM TSG (2019) Reference Airborne Algorithm Description Document, version 3.1, 20 June 2019. Working Group C, Advanced RAIM Technical Subgroup. <https://web.stanford.edu/group/scpnt/gpslab/website_files/maast/ARAIM_TSG_Reference_ADD_v3.1.pdf>
 * European Union (2016) European GNSS (Galileo) Open Service: Ionospheric Correction Algorithm for Galileo Single Frequency Users, Issue 1.2, September 2016. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_Ionospheric_Model.pdf>
 * EUSPA (2026) Galileo Satellite Metadata, section 3, attitude law. European Union Agency for the Space Programme, European GNSS Service Centre, read on 29 December 2026. <https://www.gsc-europa.eu/support-to-developers/galileo-satellite-metadata>
 * Galileo HAS SIS ICD (2022) Galileo High Accuracy Service Signal-In-Space Interface Control Document, Issue 1.0, May 2022. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_HAS_SIS_ICD_v1.0.pdf>
 * Galileo OS SIS ICD (2023) European GNSS (Galileo) Open Service Signal-In-Space Interface Control Document, Issue 2.1, November 2023. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_OS_SIS_ICD_v2.1.pdf>
 * Hilla S (2016) The Extended Standard Product 3 Orbit Format (SP3-d). National Geodetic Survey, NOAA. <https://files.igs.org/pub/data/format/sp3d.pdf>
 * IGS SSR (2020) IGS State Space Representation (SSR) Format, Version 1.00, October 5, 2020. International GNSS Service. <https://files.igs.org/pub/data/format/igs_ssr_v1.pdf>
+* ION GNSS SDR Metadata Standard (2020) Global Navigation Satellite Systems Software Defined Radio Sampled Data Metadata Standard, revision 1.0, 21 January 2020. Institute of Navigation. <https://sdr.ion.org/ION_MetadataStd_V1.0.pdf>
 * IS-GPS-200N (2022) NAVSTAR GPS Space Segment/Navigation User Segment Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-200N.pdf>
 * IS-GPS-705J (2022) NAVSTAR GPS Space Segment/User Segment L5 Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-705J.pdf>
 * ITU-R M.1831 (2015) A coordination methodology for RNSS inter-system interference estimation. Recommendation ITU-R M.1831-1, September 2015. <https://www.itu.int/rec/R-REC-M.1831-1-201509-I>
@@ -44,7 +46,6 @@ How this list is kept:
 * Bennett GG (1982) The Calculation of Astronomical Refraction in Marine Navigation. Journal of Navigation 35(2):255-259. doi:10.1017/S0373463300022037
 * Betz JW, Kolodziejski KR (2009a) Generalized Theory of Code Tracking with an Early-Late Discriminator Part I: Lower Bound and Coherent Processing. IEEE Transactions on Aerospace and Electronic Systems 45(4):1538-1556. doi:10.1109/TAES.2009.5310316
 * Betz JW, Kolodziejski KR (2009b) Generalized Theory of Code Tracking with an Early-Late Discriminator Part II: Noncoherent Processing and Numerical Results. IEEE Transactions on Aerospace and Electronic Systems 45(4):1557-1564. doi:10.1109/TAES.2009.5310317
-* Blanch J, Walter T, Enge P, Lee Y, Pervan B, Rippl M, Spletter A, Kropp V (2015) Baseline advanced RAIM user algorithm and possible improvements. IEEE Transactions on Aerospace and Electronic Systems 51(1):713-732. doi:10.1109/TAES.2014.130739. Not consulted itself; described by Yan et al. (2026)
 * Braasch MS (2017) Multipath. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 443-468. doi:10.1007/978-3-319-42928-1_15
 * Brown RG, Hwang PYC (1997) Introduction to Random Signals and Applied Kalman Filtering, 3rd edn. Wiley. Not consulted itself; cited by Wang et al. (2020)
 * Carpenter JR, D'Souza CN (2025) Navigation Filter Best Practices, 2nd edn. NASA. <https://ntrs.nasa.gov/citations/20250002787>
@@ -54,11 +55,9 @@ How this list is kept:
 * Eissfeller B, Won JH (2017) Receiver Architecture. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 365-400. doi:10.1007/978-3-319-42928-1_13
 * Gelb A (ed) (1974) Applied Optimal Estimation. MIT Press, Cambridge, Massachusetts. ISBN 978-0-262-57048-0
 * Georgiadou Y, Kleusberg A (1988) On carrier signal multipath effects in relative GPS positioning. manuscripta geodaetica 13(3):172-179. doi:10.1007/BF03655245
-* GMV (2012) GNSS navigation solution integrity in non-controlled environments. US patent 8,131,463 B2, 6 March 2012. Only the quoted formula for the multipath of receivers on aircraft was seen
 * Grenier A, Lohan ES, Ometov A, Nurmi J (2023) Towards Smarter Positioning through Analyzing Raw GNSS and Multi-Sensor Data from Android Devices: A Dataset and an Open-Source Application. Electronics 12(23):4781. doi:10.3390/electronics12234781. Data: <https://doi.org/10.5281/zenodo.8340005>
 * Griffiths J, Choi K (2012) IGS Classic Products, Status and Towards the Future. 2012 IGS Workshop, 23 July 2012, Opening Plenary Session. <https://geodesy.noaa.gov/web/science_edu/presentations_library/files/griffiths-classic_prods.pdf>
 * Groves PD (2013) Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems, 2nd edn. Artech House, Boston. ISBN 978-1-60807-005-3
-* Gunawardena S, Rügamer A, Hameed MS, Arizabaleta M, Pany T, Arribas J (2019) ION Software-Defined Radio Metadata Standard Final Report. Proceedings of ION GNSS+ 2019:3785-3800. doi:10.33012/2019.17027
 * Harris CR, et al. (2020) Array programming with NumPy. Nature 585:357-362. doi:10.1038/s41586-020-2649-2
 * Hauschild A (2017a) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
 * Hauschild A (2017b) Combinations of Observations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 583-604. doi:10.1007/978-3-319-42928-1_20

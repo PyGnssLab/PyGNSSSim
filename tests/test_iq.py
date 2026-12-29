@@ -269,8 +269,10 @@ def test_kinds_of_files(short, tmp_path):
     tree = ElementTree.parse(tmp_path / "real.sdrx").getroot()
     name = "{http://www.ion.org/standards/sdrwg/schema/metadata.xsd}"
     values = {e.tag.replace(name, ""): e.text for e in tree.iter()}
-    assert (float(values["freqbase"]), float(values["translatedfreq"]), values["quantization"], values["packedbits"], values["url"]) == (8e6, 2e6, "12", "16", "real.bin")
-    assert values["timestamp"] == "2024-04-09T00:14:42.000000Z" and values["sizeword"] == "2"
+    assert (float(values["freqbase"]), float(values["translatedfreq"]), values["quantization"], values["packedbits"], values["url"]) == (8e6, 2e6, "16", "16", "real.bin")
+    assert values["timestamp"] == "2024-04-09T00:14:42.000000Z" and (values["sizeword"], values["format"], values["encoding"]) == ("2", "IF", "TC")
+    # every attribute that the standard requires
+    assert {"cycles", "sizeword", "countwords", "wordshift", "ratefactor", "quantization", "packedbits", "alignment", "shift", "format", "encoding"} <= set(values)
 
 
 def test_command_and_mistakes(short, tmp_path):
