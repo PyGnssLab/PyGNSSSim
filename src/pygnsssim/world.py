@@ -83,14 +83,13 @@ class World:
         if not orbit_sources.covers(source, self.scenario.epochs):
             raise ValueError("the orbits do not cover the time of the scenario")
         if s.clocks == "simulated":
-            from .randomness import RandomStreams
             from .space.clocks import SimulatedClocks
 
             types = {}
             for sat in orbit_sources.satellites_of(source):
                 antenna = self.antex.satellite(sat, self.scenario.epochs[0])
                 types[sat] = antenna.type.strip() if antenna is not None else ""
-            source = SimulatedClocks(source, self.scenario.epochs, RandomStreams(self.scenario.seed).child("satellite-clock"), types)
+            source = SimulatedClocks(source, self.scenario.epochs, self.scenario.streams("satellite-clock"), types)
         elif s.clocks != "source":
             raise ValueError(f"[space]: unknown clocks {s.clocks!r}: 'source' or 'simulated'")
         return source

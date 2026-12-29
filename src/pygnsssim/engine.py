@@ -19,7 +19,7 @@ Full entries: ``docs/references.md``.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
@@ -34,12 +34,12 @@ from pygnsslab.io.rinex_obs import ObsData
 
 from . import __version__, effects
 from .geometry import RATE_STEP, observe
+from .motion import sensors
 from .motion.imu import Imu
 from .motion.platform import AttitudeFromMotion, AttitudeTable, Platform, ned_axes, read_attitude
 from .motion.trajectory import Static, Waypoints, read_trajectory
 from .motion.vehicles import Drive
 from .products.collection import ProductSet
-from .randomness import RandomStreams
 from .receiver.clock import ReceiverClock
 from .receiver.profiles import profile
 from .scenario.config import DEFAULT_SIGNALS, Receiver, Scenario
@@ -70,6 +70,8 @@ class PlatformData:
     #: measurements, and position, velocity, attitude, errors of the IMU at their times
     imu: ImuData | None = None
     imu_truth: dict | None = None
+    #: further sensors: name -> columns
+    sensors: dict = field(default_factory=dict)
 
     def write(self, path) -> Path:
         """The motion as a table."""
@@ -98,7 +100,7 @@ class Simulation:
     @cached_property
     def products(self) -> ProductSet:
         """Orbits, clocks and biases as the user knows them."""
-        return ProductSet(self.world, RandomStreams(self.scenario.seed).child("products"))
+        return ProductSet(self.world, self.scenario.streams("products"))
 
     @property
     def first(self) -> ReceiverData:
@@ -124,6 +126,9 @@ class Simulation:
             if body.imu is not None:
                 write_imu(body.imu, folder / f"{self.scenario.name}_{name}_imu.csv")
                 out.append(folder / f"{self.scenario.name}_{name}_imu.csv")
+            for sensor, table in body.sensors.items():
+                out.append(folder / f"{self.scenario.name}_{name}_{sensor}.csv")
+                sensors.write(out[-1], table)
         out += self.products.write(folder)
         out += self._streams(folder)
         record = {"program": f"pygnsssim {__version__}", "numpy": np.__version__, "scenario": self.scenario.to_dict(), "input": self.world.files,
@@ -179,16 +184,15 @@ def simulate(scenario, without: tuple[str, ...] = (), world: World | None = None
         if name not in known:
             raise ValueError(f"unknown effect {name!r}; available: {', '.join(sorted(known))}")
     world = world or World(scenario)
-    streams = RandomStreams(scenario.seed)
-    bodies = {p.name: _platform(scenario, p, streams) for p in scenario.platforms}
-    receivers = {r.name: _receiver(scenario, world, r, streams, without, bodies) for r in scenario.receivers}
-    return Simulation(scenario, world, receivers, {p.name: _measure(scenario, p, bodies[p.name], streams) for p in scenario.platforms})
+    bodies = {p.name: _platform(scenario, p) for p in scenario.platforms}
+    receivers = {r.name: _receiver(scenario, world, r, without, bodies) for r in scenario.receivers}
+    return Simulation(scenario, world, receivers, {p.name: _measure(scenario, p, bodies[p.name]) for p in scenario.platforms})
 
 
-def _platform(scenario: Scenario, config, streams: RandomStreams) -> Platform:
+def _platform(scenario: Scenario, config) -> Platform:
     attitude = config.attitude
     if config.motion is not None:
-        path = Drive(**{"duration": scenario.duration, "rng": streams("motion", config.name), **config.motion})
+        path = Drive(**{"duration": scenario.duration, "rng": scenario.streams("motion")(config.name), **config.motion})
         table = path.attitude if attitude == "motion" else None
     else:
         path = _path(scenario, config.trajectory)
@@ -204,11 +208,12 @@ def _platform(scenario: Scenario, config, streams: RandomStreams) -> Platform:
     return Platform(path, table)
 
 
-def _measure(scenario: Scenario, config, body: Platform, streams: RandomStreams) -> PlatformData:
+def _measure(scenario: Scenario, config, body: Platform) -> PlatformData:
     seconds = (scenario.epochs - scenario.epochs[0]).astype(np.int64) / 1e9
     out = PlatformData(body, scenario.epochs, *body.state(seconds), np.degrees(body.attitude(seconds)))
     if config.imu is not None:
-        out.imu, out.imu_truth = Imu(**config.imu).measure(body, scenario.start, scenario.duration, streams("imu", config.name))
+        out.imu, out.imu_truth = Imu(**config.imu).measure(body, scenario.start, scenario.duration, scenario.streams("imu")(config.name))
+    out.sensors = sensors.measure(body, config.sensors, scenario.start, scenario.duration, scenario.streams("sensors").child(config.name))
     return out
 
 
@@ -238,7 +243,7 @@ def _offset(xyz: np.ndarray, enu: np.ndarray) -> np.ndarray:
     return np.column_stack([-so * e - sl * co * n + cl * co * u, co * e - sl * so * n + cl * so * u, cl * n + sl * u])
 
 
-def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: RandomStreams, without, bodies: dict[str, Platform]) -> ReceiverData:
+def _receiver(scenario: Scenario, world: World, receiver: Receiver, without, bodies: dict[str, Platform]) -> ReceiverData:
     epochs = scenario.epochs
     seconds = (epochs - epochs[0]).astype(np.int64) / 1e9
     chain = [effects.create(n, o) for n, o in scenario.effect_options(receiver).items() if n not in without]
@@ -248,7 +253,7 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
 
     settings = {**(profile(receiver.profile).clock if scenario.level == "realistic" else {}), **receiver.clock}
     clock = ReceiverClock(**settings) if "receiver-clock" not in without else ReceiverClock(None)
-    offset, drift = clock.simulate(seconds, streams("receiver-clock", receiver.name))
+    offset, drift = clock.simulate(seconds, scenario.streams("receiver-clock")(receiver.name))
     body = bodies[receiver.platform] if receiver.platform is not None else None
     path = _trajectory(scenario, receiver) if body is None else None
     turn = euler_to_matrix(*np.radians(np.asarray(receiver.orientation, dtype=float)))
@@ -279,7 +284,7 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
     truth = Truth(now, offset, drift)
     lost = np.isnan(now.frequency) | ~_sent(world, now)
     slip = np.zeros(now.shape)
-    flag = np.zeros(now.shape, dtype=bool)
+    flag, silent = np.zeros(now.shape, dtype=bool), np.zeros(now.shape, dtype=bool)
     for links, sign in ((now, 0.0), (before, -1.0), (after, 1.0)):
         links.cn0 = np.zeros(links.shape)
         base = {"range": links.distance, "receiver-clock": C * (offset + sign * RATE_STEP * drift)[links.epoch_index],
@@ -294,7 +299,7 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
     for effect in chain:
         if effect.stage == "site":
             continue
-        random = streams.child(effect.name, receiver.name)
+        random = scenario.streams(effect.name).child(receiver.name)
         c = effect(now, random)
         if effect.deterministic:
             a, b = effect(before, random), effect(after, random)
@@ -311,12 +316,14 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
                 links.cn0 = links.cn0 + _columns(c.cn0, now.shape)
         if c.lost is not None:
             lost = lost | _columns(c.lost, now.shape)
+        if c.phase_lost is not None:
+            silent = silent | _columns(c.phase_lost, now.shape)
         if c.slip is not None:
             slip = slip + _columns(c.slip, now.shape)
             flag = flag | _columns(c.flag if c.flag is not None else np.asarray(c.slip) != 0, now.shape)
 
-    truth.lost, truth.slip, truth.flag = lost, slip, flag
-    truth.ambiguity = _ambiguities(now, lost, slip, streams.child("ambiguity", receiver.name))
+    truth.lost, truth.slip, truth.flag, truth.phase_lost = lost, slip, flag, lost | silent
+    truth.ambiguity = _ambiguities(now, truth.phase_lost, slip, scenario.streams("ambiguity").child(receiver.name))
     if receiver.smoothing > 0.0:
         truth.code["smoothing"] = _smoothing(truth, receiver.smoothing)
     return ReceiverData(receiver, _observations(world, receiver, truth), truth)
@@ -335,7 +342,7 @@ def _smoothing(truth: Truth, constant: float) -> np.ndarray:
         for i in range(links.shape[1]):
             value, count = 0.0, 0
             for a, r in enumerate(rows):
-                if truth.lost[r, i] or not np.isfinite(phase[r, i]):
+                if truth.phase_lost[r, i] or not np.isfinite(phase[r, i]):
                     count = 0
                     continue
                 if count == 0 or k[a] != k[a - 1] + 1 or truth.slip[r, i] != 0:

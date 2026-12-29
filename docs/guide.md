@@ -74,6 +74,11 @@ grade = "industrial"            # "consumer", "industrial", "tactical", "navigat
 rate = 100                      # Hz
 lever_arm = [0.2, 0.0, 0.1]
 
+[platform.sensors]              # further sensors, with their defaults
+wheel = {}
+barometer = {}
+magnetometer = {}
+
 [[receiver]]
 name = "ROOF"
 platform = "CAR"
@@ -164,7 +169,7 @@ station = ps.simulate(geodetic)
 ### The realistic level
 
 `level = "realistic"` replaces the simple noise by what receivers really do: noise that follows from the signal strength and the tracking loops, random multipath, turbulence of the wet
-troposphere, a strength for each signal, satellites that send only the signals they have. `profile` chooses the kind of receiver: `"geodetic"`, `"geodetic-smoothed"` or `"low-cost"`.
+troposphere, a strength for each signal, satellites that send only the signals they have. `profile` chooses the kind of receiver: `"geodetic"`, `"geodetic-smoothed"`, `"low-cost"` or `"smartphone"`.
 
 ```python
 realistic = ps.simulate({**scenario, "scenario": {**scenario["scenario"], "level": "realistic"},
@@ -318,7 +323,52 @@ s = sky(sim.first.truth.links)
 print(s.total.min(), s.pdop.mean())
 ```
 
-## 7. Own effects
+## 7. Experiments
+
+### Repetitions and parameter studies
+
+`run` simulates a scenario many times with other random numbers, and with other settings if wanted. A measure makes numbers out of every simulation: `"spp"`, `"ppp"`, `"ppp-ar"`, `"rtk"`, or an own function.
+
+```python
+from pygnsssim.experiments import run
+
+study = run(scenario, "spp", runs=5, changes={"effects.noise.code": [0.3, 1.0]}, workers=1)
+print(study.summary())
+print(study["up"])                              # one value per run; study.write("study.csv") saves the table
+```
+
+With `vary=["noise"]` only the noise changes, and the atmosphere stays the same. On the command line:
+
+```bash
+pygnsssim study roof.toml --measure rtk --runs 50 --set effects.noise.phase=0.002,0.004 -o study.csv
+```
+
+### Data sets for machine learning
+
+```python
+from pygnsssim.experiments import write_dataset
+
+description = write_dataset({**scenario, "scenario": {**scenario["scenario"], "duration": "5min"}}, "out/slips", runs=4, workers=1, split=(0.5, 0.25, 0.25),
+                            draw={"effects.cycle-slips.rate": [2.0, 20.0]})
+print(description["parts"]["train"])
+```
+
+`train.npz`, `validation.npz` and `test.npz` have one row per observation: what the receiver knows (strength, elevation, changes of code and phase) and what only the simulation knows (slip, multipath, errors).
+`dataset.json` explains the columns and holds the scenario and everything that was drawn.
+
+### Coordinate series
+
+```python
+from pygnsssim.experiments import CoordinateNoise, coordinate_series
+
+series, motion = coordinate_series([4208830, 2334850, 4171267], "2015-01-01", years=4, velocity=(20, 15, -2), annual=(1, 1, 4), interval=7,
+                                   steps=[["2017-06-01", 10, -5, 20]], noise=CoordinateNoise(white=(1, 1, 3), flicker=(3, 3, 9)))
+print(series.fit(steps=["2017-06-01"]).summary())
+```
+
+The [notebooks](../notebooks) show these tools step by step.
+
+## 8. Own effects
 
 An effect is a class with a name. It gets the table of all [links](../src/pygnsssim/links.py) (elevation, azimuth, time, position, frequency, ...) and returns what it adds.
 

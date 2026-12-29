@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 from pygnsslab.coords import geodetic_to_ecef
 
+from ..randomness import RandomStreams
 from ..receiver.profiles import profile
 
 #: effects that a simulation has unless they are switched off, by the level of detail
@@ -131,6 +132,8 @@ class Platform:
     attitude: str | list = "motion"
     #: settings of :class:`pygnsssim.motion.imu.Imu`; without it there is no IMU
     imu: dict | None = None
+    #: further sensors with their options, see :mod:`pygnsssim.motion.sensors`: ``{wheel = {}, barometer = {}, magnetometer = {}}``
+    sensors: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if (self.motion is None) == (self.trajectory is None):
@@ -189,6 +192,9 @@ class Scenario:
     duration: float = 3600.0
     interval: float = 30.0
     seed: int = 1
+    #: number of the repetition: the same scenario with other random numbers, in the effects that ``vary`` names, or in all
+    run: int = 0
+    vary: list = field(default_factory=list)
     #: "basic", "geodetic", "realistic", or "auto": geodetic if the orbits are precise.  Decides which effects are active by default
     level: str = "auto"
     space: Space = field(default_factory=Space)
@@ -204,6 +210,9 @@ class Scenario:
         self.duration, self.interval = seconds_of(self.duration), seconds_of(self.interval)
         if self.interval <= 0 or self.duration < 0:
             raise ValueError("the interval must be positive and the duration must not be negative")
+        if int(self.run) != self.run or self.run < 0:
+            raise ValueError("[scenario]: run must be a non-negative integer")
+        self.vary = [self.vary] if isinstance(self.vary, str) else list(self.vary)
         if self.level == "auto":
             self.level = "geodetic" if self.space.orbits == "precise" else "basic"
         if self.level not in DEFAULT_EFFECTS:
@@ -224,6 +233,12 @@ class Scenario:
         if len({p.name for p in self.platforms}) < len(self.platforms):
             raise ValueError("two platforms have the same name")
 
+    def streams(self, name: str) -> RandomStreams:
+        """Random numbers of an effect, or of ``receiver-clock``, ``satellite-clock``, ``ambiguity``, ``motion``, ``imu``, ``products``."""
+        if self.run and (not self.vary or name in self.vary):
+            return RandomStreams(self.seed, ("run", str(self.run), name))
+        return RandomStreams(self.seed, (name,))
+
     @property
     def epochs(self) -> np.ndarray:
         """Epochs of the observations, GPS time."""
@@ -240,7 +255,10 @@ class Scenario:
         out: dict[str, dict] = {n: {} for n in DEFAULT_EFFECTS[self.level]}
         if self.level == "realistic":
             for name, options in profile(receiver.profile).effects.items():
-                out[name] = {**out.get(name, {}), **options}
+                if options is None:
+                    out.pop(name, None)
+                else:
+                    out[name] = {**out.get(name, {}), **options}
         for source in (self.effects, receiver.effects):
             for name, options in source.items():
                 options = dict(options)
@@ -278,7 +296,7 @@ class Scenario:
 
     def to_dict(self) -> dict:
         """The inverse of :meth:`from_dict`, with all settings."""
-        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "level")}
+        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "run", "vary", "level")}
         head["start"] = str(self.start)
         return {"scenario": head, "space": dataclasses.asdict(self.space), "products": dataclasses.asdict(self.products),
                 "platform": [{k: v for k, v in dataclasses.asdict(p).items() if v is not None} for p in self.platforms],

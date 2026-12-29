@@ -9,6 +9,9 @@
 
 ``low-cost`` A receiver module of the consumer class with a small patch antenna.  The numbers are choices between those of a geodetic receiver and a
     telephone; adjust them if you have data of your own receiver.
+
+``smartphone``
+    A telephone under the open sky.  The numbers are medians of four real ones: ``validation/smartphones.py``.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ class Profile:
     """Settings of a kind of receiver."""
 
     clock: dict = field(default_factory=dict)
+    #: effect -> options; None switches a default effect off
     effects: dict = field(default_factory=dict)
 
 
@@ -40,6 +44,11 @@ PROFILES = {
         effects={"signal-strength": {"model": "geodetic", "offset": -5.0, "satellite_sigma": 2.0},
                  "tracking-noise": {"pll": 18.0, "dll": 1.0, "spacing": 2.5e-7, "bandwidth": 1e7, "threshold": 22.0},
                  "multipath-random": {"code": 3.0, "code_floor": 0.5, "phase": 0.02, "phase_floor": 0.002, "decay": 30.0}},
+    ),
+    "smartphone": Profile(
+        clock={"oscillator": "tcxo-low"},
+        effects={"signal-strength": {"model": "phone", "satellite_sigma": 3.5, "fluctuation": 2.2}, "phone-tracking": {}, "tracking-noise": None,
+                 "multipath-random": None, "receiver-antenna": None},
     ),
 }
 

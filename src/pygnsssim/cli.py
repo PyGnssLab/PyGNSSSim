@@ -63,6 +63,19 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--engine", choices=("spp", "ppp", "ppp-ar", "rtk", "heading", "ins"), default="spp")
     q.add_argument("--rover", help="receiver to compute (default: the first; rtk: the second)")
     q.add_argument("--base", help="base station of a baseline (default: the first)")
+    q = scenario("study", "repeat a scenario with other random numbers and settings, and summarise the errors of the positions")
+    q.add_argument("--measure", choices=("spp", "ppp", "ppp-ar", "rtk"), default="spp")
+    q.add_argument("--runs", type=int, default=20, help="repetitions of every setting")
+    q.add_argument("--set", nargs="+", default=[], metavar="NAME=V1,V2", help="settings to compare, e.g. effects.noise.code=0.3,1.0")
+    q.add_argument("--vary", nargs="+", default=[], metavar="EFFECT", help="only these effects get other random numbers")
+    q.add_argument("--workers", type=int, help="number of processes (default: one per processor)")
+    q.add_argument("-o", "--out", help="file for the table (.csv)")
+    q = scenario("dataset", "simulate many times and write a labelled data set for machine learning")
+    q.add_argument("--runs", type=int, default=20)
+    q.add_argument("--draw", nargs="+", default=[], metavar="NAME=LOW:HIGH", help="settings drawn at random for every run: low:high, or choices a|b|c")
+    q.add_argument("--csv", action="store_true", help="text files instead of NumPy archives")
+    q.add_argument("--workers", type=int, help="number of processes (default: one per processor)")
+    q.add_argument("-o", "--out", default="dataset", help="folder")
     q = sub.add_parser("sky", help="visible satellites and DOP values at a place", description="Visible satellites and DOP values at a place.")
     q.add_argument("place", nargs="+", type=float, metavar="NUMBER", help="latitude, longitude [deg] and ellipsoidal height [m] (default 0)")
     q.add_argument("--date", required=True, help="day or start time, GPS time")
@@ -84,6 +97,47 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, FileNotFoundError, FileExistsError) as e:
         print(f"pygnsssim: {e}", file=sys.stderr)
         return 1
+
+
+def _value(text: str):
+    """A number, true or false, or a text."""
+    for kind in (int, float):
+        try:
+            return kind(text)
+        except ValueError:
+            pass
+    return {"true": True, "false": False}.get(text, text)
+
+
+def _pairs(items) -> dict[str, str]:
+    for item in items:
+        if "=" not in item:
+            raise ValueError(f"{item!r} has not the form NAME=VALUES")
+    return dict(item.split("=", 1) for item in items)
+
+
+def _experiment(args, scenario) -> int:
+    if args.command == "study":
+        from .experiments.study import run
+
+        changes = {name: [_value(v) for v in text.split(",")] for name, text in _pairs(args.set).items()}
+        result = run(scenario, args.measure, args.runs, changes, args.vary, args.without, args.workers)
+        print(result.summary())
+        if args.out:
+            print(result.write(args.out))
+        return 0
+    from .experiments.dataset import write_dataset
+
+    if args.without:
+        raise ValueError("dataset: switch effects off in the scenario file, so that its description is complete")
+    draw = {}
+    for name, text in _pairs(args.draw).items():
+        draw[name] = {"choices": [_value(v) for v in text.split("|")]} if "|" in text or ":" not in text else [_value(v) for v in text.split(":")]
+    result = write_dataset(scenario, args.out, args.runs, draw, csv=args.csv, workers=args.workers)
+    for part in result["parts"].values():
+        print(f"{Path(args.out) / part['file']}: {part['rows']} rows, {part['slips']} slips, {len(part['repetitions'])} repetitions")
+    print(Path(args.out) / "dataset.json")
+    return 0
 
 
 def _sky(args) -> int:
@@ -129,6 +183,8 @@ def _run(args) -> int:
     scenario = Scenario.read(args.scenario)
     if args.seed is not None:
         scenario.seed = args.seed
+    if args.command in ("study", "dataset"):
+        return _experiment(args, scenario)
     result = simulate(scenario, tuple(args.without))
     if args.command == "run":
         for path in result.write(args.out, args.truth, args.rinex):

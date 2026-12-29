@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.4, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.5, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -49,23 +49,25 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 * receivers at rest or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
 * platforms with several antennas, lever arms, attitude and an inertial measurement unit
 * troposphere (standard atmosphere with Niell, GPT3, VMF3, turbulence), ionosphere (broadcast model, IONEX maps, NeQuick G, second order, scintillation), relativity, group delays
-* receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; ready-made profiles
+* receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; profiles from geodetic receivers to telephones
 * multipath: reflections at ground, walls, water, or a random process with the size found at real stations
 * antennas of satellites and receivers, phase wind-up, tides, code and phase biases: precise point positioning with integer ambiguities gives the true position back
 * product files that belong to the observations (SP3, clocks, biases, Earth rotation, attitude, ionosphere maps, navigation messages), exact or with the errors of a product line
 * networks of base stations; RTCM 3 streams with latency and interruptions, corrections to the broadcast ephemerides (IGS SSR)
 * travelling ionospheric disturbances, storm and weather fronts, earthquakes
+* studies: repetitions with other random numbers, grids of settings, errors against covariances; labelled data sets for machine learning; coordinate series
 * visible satellites, DOP values, the best time for a session
 * independent random numbers for every effect, receiver, satellite and signal: controlled experiments, repeatable everywhere
 * error budget of observations and positions, closed-loop tests
 * own effects in a few lines, used by their name like the built-in ones
 
 How close is it to reality? The simulated phases of the IGS station ZIMM agree with those that its receiver measured to 7 mm (RMS, ionosphere-free, down to 10°), 3 mm above 40°,
-and every effect that is left out makes the agreement worse. Noise and multipath were compared with ten stations and a zero baseline ([validation](docs/validation.md)).
+and every effect that is left out makes the agreement worse. Noise and multipath were compared with ten stations, a zero baseline and four telephones ([validation](docs/validation.md)).
 
 ## Documentation
 
-* [User guide](docs/guide.md): scenarios, results, own effects
+* [User guide](docs/guide.md): scenarios, results, experiments, own effects
+* [Notebooks](notebooks): what is in a pseudorange, from metres to millimetres, how good are the error bars
 * [Models and their sources](docs/models.md): what stands behind every effect and how it was checked
 * [Conventions](docs/conventions.md): signs, time, frames
 * [Validation](docs/validation.md): results of the tests against independent programs and data

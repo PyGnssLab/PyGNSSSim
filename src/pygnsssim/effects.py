@@ -62,6 +62,8 @@ class Contribution:
     slip: np.ndarray | None = None
     #: slips that the receiver reports with the loss-of-lock indicator; default: all
     flag: np.ndarray | None = None
+    #: signals whose phase is not measured, while the code is
+    phase_lost: np.ndarray | None = None
 
 
 class Effect:

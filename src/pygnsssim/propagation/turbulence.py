@@ -26,7 +26,6 @@ import numpy as np
 from pygnsslab.coords import ecef_to_enu, ecef_to_geodetic
 
 from ..effects import Contribution, Effect, register
-from ..randomness import RandomStreams
 
 #: factor between structure function and spectrum: Gamma(8/3) sin(pi/3) / (4 pi^2) = 0.0330
 SPECTRUM = gamma(8.0 / 3.0) * sin(pi / 3.0) / (4.0 * pi**2)
@@ -94,7 +93,7 @@ class Turbulence(Effect):
 
     def prepare(self, world, receiver) -> None:
         # one pattern for all receivers of the scenario
-        rng = RandomStreams(world.scenario.seed).child(self.name)("air")
+        rng = world.scenario.streams(self.name)("air")
         self._air = TurbulentAir(rng, self.structure, self.scale, waves=self.waves)
         first = world.scenario.receivers[0].marker()
         self._origin = first

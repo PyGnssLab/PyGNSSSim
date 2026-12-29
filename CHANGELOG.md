@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.5.0 (2026-12-29)
+
+Experiments.
+
+- Studies: repetitions in several processes, grids of settings, only some effects varied, normalised squared errors with their bounds. `pygnsssim study`.
+- Labelled data sets for machine learning, split by repetition, with settings drawn at random. `pygnsssim dataset`.
+- Profile `smartphone`, measured at four telephones: strength, code, phase, Doppler, interruptions, duty cycle. Phases can be missing while the code is there.
+- Coordinate series over years with white, flicker and random-walk noise; motion of a station over the years; displacements from a file (loading).
+- Wheel speed, barometer and magnetometer on a platform.
+- Three notebooks.
+- Corrected: `close_rtk` compared receivers at rest with positions that contain the solid Earth tide, up to 15 mm wrong after 40 minutes at the levels `geodetic` and `realistic`.
+
 ## 0.4.0 (2026-12-29)
 
 Motion and networks.
