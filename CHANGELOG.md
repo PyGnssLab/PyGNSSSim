@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.9.0 (2026-12-29)
+
+Samples.
+
+- `pygnsssim iq` and `products.iq.write_iq`: digital samples of GPS L1 C/A and Galileo E1 with reflections, thermal noise, filter and quantiser, 1 to 16 bits or floating point numbers, complex or real; metadata file.
+- Ranging codes, navigation messages LNAV and I/NAV as bits.
+- Validation: GNSS-SDR tracks the signals, reads the messages and finds the position within 0.2 m on average.
+
 ## 0.8.0 (2026-12-29)
 
 Integrity.

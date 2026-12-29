@@ -1,0 +1,15 @@
+# 75 seconds of GPS L1 C/A and Galileo E1 for a software receiver:  pygnsssim iq examples/samples.toml -o samples.bin
+# Downloads the broadcast ephemerides.
+[scenario]
+name = "samples"
+start = 2026-06-01T06:00:00
+duration = 75
+interval = 1                            # delay and phase are smooth curves between the epochs
+seed = 1
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "ROOF"
+position = [41.1045, 29.0193, 147.2]

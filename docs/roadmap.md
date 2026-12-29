@@ -10,6 +10,6 @@
 | 0.6 | design of constellations, LEO navigation satellites, orbit propagation, own signals | propagation agrees with an independent program | done |
 | 0.7 | 3D scenes, ray tracing, correlators, ground-based reflectometry | known reflector heights are found by gnssrefl | done |
 | 0.8 | faults, interference at the level of observations, corrections of HAS and SBAS | an integrity experiment works | done |
-| 0.9 | I/Q sample files for software receivers | GNSS-SDR tracks the signals and computes the position | |
+| 0.9 | I/Q sample files for software receivers | GNSS-SDR tracks the signals and computes the position | done |
 
 Not planned: transmission of signals by radio, spaceborne reflectometry (GNSS-R), encrypted signals.

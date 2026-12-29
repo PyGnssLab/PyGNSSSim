@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.8, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.9, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -46,6 +46,7 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 
 * GPS, Galileo, BeiDou and the other constellations, code, phase, Doppler and signal strength on several frequencies
 * satellites from broadcast ephemerides or from precise orbits and clocks of a real day
+* digital samples (I/Q) of GPS L1 C/A and Galileo E1 with their navigation messages for software receivers
 * faults of satellites, interference and false signals in the observations; integrity monitoring with protection levels; corrections of the Galileo High Accuracy Service and SBAS
 * cities: hidden, reflected and diffracted signals between buildings from a map, random channels of vehicles; ground-based reflectometry (GNSS-IR)
 * own constellations: Walker patterns, elements, two-line elements, almanacs; numerical propagation of the orbits; own signals; coverage of the Earth
