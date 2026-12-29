@@ -1,4 +1,4 @@
-"""Compare the references with the records of Crossref.
+"""Compare the references with the records of Crossref, and data sets with those of Zenodo.
 
     python docs/check_references.py            # needs internet
 
@@ -25,11 +25,18 @@ def plain(text: str) -> str:
 
 
 def record(doi: str) -> dict:
-    request = urllib.request.Request(f"https://api.crossref.org/works/{doi}", headers={"User-Agent": "reference-check/1.0"})
+    zenodo = "zenodo." in doi
+    address = f"https://zenodo.org/api/records/{doi.split('zenodo.')[1]}" if zenodo else f"https://api.crossref.org/works/{doi}"
+    request = urllib.request.Request(address, headers={"User-Agent": "reference-check/1.0"})
     for attempt in range(5):
         try:
             with urllib.request.urlopen(request, timeout=30) as answer:
-                return json.load(answer)["message"]
+                data = json.load(answer)
+            if not zenodo:
+                return data["message"]
+            m = data["metadata"]
+            family, _, given = m["creators"][0]["name"].partition(", ")
+            return {"title": [m["title"]], "author": [{"family": family, "given": given}], "issued": {"date-parts": [[int(m["publication_date"][:4])]]}}
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 raise

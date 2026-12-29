@@ -98,6 +98,15 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--bandwidth", type=float, help="bandwidth of the filter [Hz]")
     q.add_argument("--bits", type=int, default=8, help="bits per value, 1 to 16, or 32 for floating point numbers")
     q.add_argument("--real", action="store_true", help="one real value per sample in place of I and Q")
+    q = sub.add_parser("fit", help="adjust a simulated receiver to the observations of a real one",
+                       description="Measure strength, noise, multipath, slips and clock of a receiver at rest from its RINEX file, and write a profile for scenarios.")
+    q.add_argument("observations", help="RINEX observation file of at least one hour, better a day")
+    q.add_argument("--nav", default="auto", help="broadcast ephemerides of the day (default: download)")
+    q.add_argument("--position", nargs=3, type=float, metavar=("LAT", "LON", "HEIGHT"), help="place of the antenna [deg, m] (default: that of the file, or computed)")
+    q.add_argument("--rounds", type=int, default=3, help="number of corrections after a simulation of the day")
+    q.add_argument("--hours", type=float, help="length of the simulated time (default: that of the file, at most 6000 epochs)")
+    q.add_argument("--compare", metavar="PROFILE", help="compare the observations with this profile (a name or a file) and adjust nothing")
+    q.add_argument("-o", "--out", default="fit", help="folder for profile.toml, again.toml and report.txt")
     sub.add_parser("effects", help="list all effects and their options")
     q = sub.add_parser("new", help="write an example scenario")
     q.add_argument("path", nargs="?", default="scenario.toml")
@@ -175,6 +184,23 @@ def _sky(args) -> int:
     return 0
 
 
+def _fit(args) -> int:
+    from pygnsslab.coords import geodetic_to_ecef
+
+    from .receiver.fit import compare, fit
+
+    xyz = None if args.position is None else geodetic_to_ecef(np.radians(args.position[0]), np.radians(args.position[1]), args.position[2])
+    longest = None if args.hours is None else 3600.0 * args.hours
+    if args.compare:
+        print(compare(args.observations, args.compare, args.nav, xyz, longest))
+        return 0
+    found = fit(args.observations, args.nav, xyz, args.rounds, longest)
+    print(found)
+    for path in found.write(args.out, args.nav if args.nav == "auto" else str(Path(args.nav).resolve())):
+        print(path)
+    return 0
+
+
 def _run(args) -> int:
     if args.command == "effects":
         from .effects import describe
@@ -188,6 +214,9 @@ def _run(args) -> int:
         path.write_text(TEMPLATE, encoding="utf-8")
         print(path)
         return 0
+
+    if args.command == "fit":
+        return _fit(args)
 
     from .engine import simulate
     from .scenario.config import Scenario

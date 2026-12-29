@@ -178,6 +178,43 @@ realistic = ps.simulate({**scenario, "scenario": {**scenario["scenario"], "level
 assert {"tracking-noise", "multipath-random", "turbulence"} <= set(realistic.first.truth.code)
 ```
 
+### Your own receiver
+
+`pygnsssim fit` adjusts a simulated receiver to a real one. It needs a RINEX file of a receiver at rest, best of a whole day, and downloads the broadcast ephemerides:
+
+```bash
+pygnsssim fit ROOF00TUR_R_20261010000_01D_30S_MO.rnx.gz -o roof        # writes roof/profile.toml, roof/again.toml, roof/report.txt
+pygnsssim run roof/again.toml -o out                                   # the same receiver, place and day, simulated
+pygnsssim fit another_day.rnx --compare roof/profile.toml              # does the profile describe a day that was not used for it?
+```
+
+For every signal the strength by elevation and the steps in which it is written, white and slow errors of code and phase, slips, gaps, the elevation at which rising satellites are found, the
+horizon, and the clock are measured. Then the day is simulated, measured in the same way, and the settings are corrected, three times. The report shows real and simulated numbers side by
+side. The profile can be used in every scenario of the realistic level, `profile = "roof/profile.toml"`; single settings are changed as usual with `[receiver.effects.<name>]`. In Python:
+
+```python
+from pygnsssim.receiver.fit import compare
+
+nav = "tests/data/BRDC00IGS_R_20241000000_02H_MN.rnx.gz"
+antex = {"antex": geodetic["space"]["antex"]}
+roof = ps.simulate({"scenario": {"name": "roof", "start": "2024-04-09T00:05:00", "duration": "105min", "interval": 30, "level": "realistic"},
+                    "space": {"systems": "GE", "nav": nav, **antex}, "receiver": [{"name": "ROOF", "position": [46.8771, 7.4653, 956.4]}]})
+own = compare(roof.first.observations, "low-cost", nav=nav, space=antex)                 # in place of the first argument: a RINEX file of your receiver
+print(own.summary())
+own.profile.write("out/first_guess.toml")                                               # settings before the corrections; fit(...) has the corrected ones
+```
+
+Use a file with the interval that you want to simulate: errors that last for some seconds look like noise at 30 s, but not at 1 s. Multipath belongs to the site as well; if you add the
+reflections of the site yourself (`multipath`, `ground-reflection`, `scene`), leave out what the profile has of them:
+
+```toml
+[receiver.effects.multipath-random]
+enabled = false
+
+[receiver.effects.signal-strength]
+slow = false                            # the noise and the steps of the strength stay
+```
+
 Disturbances are switched on one by one:
 
 ```toml

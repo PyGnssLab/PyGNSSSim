@@ -56,6 +56,12 @@ class Truth:
     def wavelength(self) -> np.ndarray:
         return C / self.links.frequency
 
+    @property
+    def reported_strength(self) -> np.ndarray:
+        """Carrier-to-noise density as the receiver writes it [dB-Hz]: with the error of its estimate and in its steps."""
+        value, step = self.links.cn0 + self.links.notes.get("strength-error", 0.0), self.links.notes.get("strength-resolution", 0.0)
+        return np.round(value / step) * step if step > 0.0 else value
+
     def write(self, path) -> Path:
         """Save as a NumPy archive (``.npz``) or as text (``.csv``).
 

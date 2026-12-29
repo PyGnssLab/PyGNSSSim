@@ -18,6 +18,7 @@ Full entries: ``docs/references.md``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -41,7 +42,7 @@ from .motion.trajectory import OrbitPath, Static, Waypoints, read_trajectory
 from .motion.vehicles import Drive
 from .products.collection import ProductSet
 from .receiver.clock import ReceiverClock
-from .receiver.profiles import profile
+from .receiver.profiles import Profile
 from .scenario.config import DEFAULT_SIGNALS, Receiver, Scenario
 from .signals.catalog import sends
 from .space.constellation import Constellation
@@ -265,7 +266,11 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, without, bod
     for e in chain:
         e.prepare(world, receiver)
 
-    settings = {**(profile(receiver.profile).clock if scenario.level == "realistic" else {}), **receiver.clock}
+    kind = scenario.profile(receiver) if scenario.level == "realistic" else Profile()
+    if str(receiver.profile).endswith(".toml") and scenario.level == "realistic":
+        path = scenario.path(receiver.profile)
+        world.files[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    settings = {**kind.clock, **receiver.clock}
     clock = ReceiverClock(**settings) if "receiver-clock" not in without else ReceiverClock(None)
     offset, drift = clock.simulate(seconds, scenario.streams("receiver-clock")(receiver.name))
     body = bodies[receiver.platform] if receiver.platform is not None else None
@@ -282,7 +287,7 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, without, bod
             moved = moved + e.displacement(epochs + np.round((shift - offset) * 1e9).astype("timedelta64[ns]"), xyz)
         return moved, velocity
 
-    signals = {s: receiver.signals.get(s, DEFAULT_SIGNALS[s]) for s in dict.fromkeys(x[0] for x in world.satellites)}
+    signals = {s: receiver.signals.get(s, kind.signals.get(s, DEFAULT_SIGNALS[s])) for s in dict.fromkeys(x[0] for x in world.satellites)}
     signals = {s: list(v) for s, v in signals.items() if v}
     satellites = [s for s in world.satellites if s[0] in signals]
     now, before, after = observe(world.orbits, satellites, signals, epochs, offset, position, receiver.name,
@@ -425,7 +430,7 @@ def _observations(world: World, receiver: Receiver, truth: Truth) -> ObsData:
         "C": np.where(keep, code, np.nan),
         "L": np.where(keep, phase / truth.wavelength + truth.ambiguity, np.nan),
         "D": np.where(keep, -rate / truth.wavelength, np.nan),
-        "S": np.where(keep, links.cn0, np.nan),
+        "S": np.where(keep, truth.reported_strength, np.nan),
     }
     values: dict[str, np.ndarray] = {}
     lli: dict[str, np.ndarray] = {}

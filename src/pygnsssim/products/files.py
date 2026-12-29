@@ -390,7 +390,7 @@ def write_snr(folder, name: str, truth, highest: float = 30.0) -> list[Path]:
     velocity = k.sat_velocity - k.receiver_velocity[k.epoch_index]
     turn = velocity - np.sum(velocity * k.direction, axis=1)[:, None] * k.direction                       # across the line of sight
     rate = np.degrees(np.sum(turn * up, axis=1) / (k.distance * np.cos(k.elevation)))
-    strength = np.where(truth.lost, np.nan, k.cn0)
+    strength = np.where(truth.lost, np.nan, truth.reported_strength)
     out, days = [], k.epochs.astype("datetime64[D]")
     prn = np.array([SNR_SYSTEMS.get(s[0], -1000) + int(s[1:]) if s[1:].isdigit() else -1 for s in k.satellites])[k.sat_index]
     table = np.zeros((len(k), 6))
