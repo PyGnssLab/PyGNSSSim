@@ -92,7 +92,7 @@ class ReceiverAntenna(Effect):
         if self._antenna is None or not len(links):
             return Contribution()
         out = np.zeros(links.shape)
-        east, north, up = links.enu.T
+        east, north, up = links.antenna_enu.T
         for letter in links.signals:
             rows = np.flatnonzero(links.system == letter)
             if not rows.size:
@@ -102,7 +102,7 @@ class ReceiverAntenna(Effect):
                     n, e, u = self._antenna.pco(code)
                     out[rows, i] -= north[rows] * n + east[rows] * e + up[rows] * u
                 if self.variation:
-                    out[rows, i] += self._antenna.pcv(code, np.pi / 2.0 - links.elevation[rows], links.azimuth[rows])
+                    out[rows, i] += self._antenna.pcv(code, np.pi / 2.0 - links.antenna_elevation[rows], links.antenna_azimuth[rows])
         return Contribution(code=out, phase=out)
 
 
@@ -147,8 +147,8 @@ class AntennaDeviation(Effect):
 
     def __call__(self, links, random) -> Contribution:
         code, phase = np.zeros(links.shape), np.zeros(links.shape)
-        shape = self._harmonics(links.enu) if self.phase or self.code else None
-        degrees = np.degrees(links.elevation)
+        shape = self._harmonics(links.antenna_enu) if self.phase or self.code else None
+        degrees = np.degrees(links.antenna_elevation)
         for letter, signals in links.signals.items():
             rows = np.flatnonzero(links.system == letter)
             for i, signal in enumerate(signals):

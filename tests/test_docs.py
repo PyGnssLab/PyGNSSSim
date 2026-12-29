@@ -38,7 +38,7 @@ def test_every_effect_is_in_the_table_of_models():
 def test_no_effect_module_without_sources():
     for path in MODULES:
         text = path.read_text(encoding="utf-8")
-        if "@register(" in text and path.name not in ("effects.py", "strength.py", "horizon.py"):   # own measurement; a table
+        if "@register(" in text and path.name not in ("effects.py", "strength.py", "horizon.py", "ground.py"):   # own measurement; tables
             assert "References\n----------" in text, path.name
 
 

@@ -27,12 +27,17 @@ import numpy as np
 from pygnsslab import gtime
 from pygnsslab.constants import C
 from pygnsslab.coords import ecef_to_geodetic
+from pygnsslab.inertial.strapdown import euler_to_matrix
 from pygnsslab.io import write_rinex_obs
+from pygnsslab.io.imu import ImuData, write_imu
 from pygnsslab.io.rinex_obs import ObsData
 
 from . import __version__, effects
 from .geometry import RATE_STEP, observe
+from .motion.imu import Imu
+from .motion.platform import AttitudeFromMotion, AttitudeTable, Platform, ned_axes, read_attitude
 from .motion.trajectory import Static, Waypoints, read_trajectory
+from .motion.vehicles import Drive
 from .products.collection import ProductSet
 from .randomness import RandomStreams
 from .receiver.clock import ReceiverClock
@@ -52,11 +57,37 @@ class ReceiverData:
     truth: Truth
 
 
-class Simulation:
-    """Result of a scenario: observations and truth by the name of the receiver."""
+@dataclass
+class PlatformData:
+    """Motion of one platform at the epochs of the scenario, and the measurements of its IMU."""
 
-    def __init__(self, scenario: Scenario, world: World, receivers: dict[str, ReceiverData]):
-        self.scenario, self.world, self.receivers = scenario, world, receivers
+    body: Platform
+    epochs: np.ndarray
+    #: Earth-fixed position [m] and velocity [m/s] of the reference point (E, 3); roll, pitch, heading [deg] (E, 3)
+    xyz: np.ndarray
+    velocity: np.ndarray
+    attitude: np.ndarray
+    #: measurements, and position, velocity, attitude, errors of the IMU at their times
+    imu: ImuData | None = None
+    imu_truth: dict | None = None
+
+    def write(self, path) -> Path:
+        """The motion as a table."""
+        lat, lon, h = ecef_to_geodetic(self.xyz)
+        time = np.datetime_as_string(self.epochs, unit="ms")
+        with open(path, "w", encoding="ascii") as fh:
+            fh.write("# SIMULATED DATA, NOT MEASURED; GPS time, degrees, metres, metres per second\ntime,lat,lon,height,x,y,z,vx,vy,vz,roll,pitch,heading\n")
+            for k in range(self.epochs.size):
+                fh.write(f"{time[k]},{np.degrees(lat[k]):.10f},{np.degrees(lon[k]):.10f},{h[k]:.4f}," + ",".join(f"{v:.4f}" for v in self.xyz[k]) + ","
+                         + ",".join(f"{v:.5f}" for v in self.velocity[k]) + "," + ",".join(f"{v:.5f}" for v in self.attitude[k]) + "\n")
+        return Path(path)
+
+
+class Simulation:
+    """Result of a scenario: observations and truth by the name of the receiver, motion and IMU by the name of the platform."""
+
+    def __init__(self, scenario: Scenario, world: World, receivers: dict[str, ReceiverData], platforms: dict[str, PlatformData] | None = None):
+        self.scenario, self.world, self.receivers, self.platforms = scenario, world, receivers, platforms or {}
 
     def __getitem__(self, name: str) -> ReceiverData:
         return self.receivers[name]
@@ -88,12 +119,46 @@ class Simulation:
             out.append(write_rinex_obs(data.observations, folder / f"{stem}.rnx", version, f"pygnsssim {__version__}", "PyGNSSLab"))
             if truth != "none":
                 out.append(data.truth.write(folder / f"{stem}_truth.{truth}"))
+        for name, body in self.platforms.items():
+            out.append(body.write(folder / f"{self.scenario.name}_{name}_motion.csv"))
+            if body.imu is not None:
+                write_imu(body.imu, folder / f"{self.scenario.name}_{name}_imu.csv")
+                out.append(folder / f"{self.scenario.name}_{name}_imu.csv")
         out += self.products.write(folder)
+        out += self._streams(folder)
         record = {"program": f"pygnsssim {__version__}", "numpy": np.__version__, "scenario": self.scenario.to_dict(), "input": self.world.files,
                   "messages": self.world.messages}
         path = folder / f"{self.scenario.name}.json"
         path.write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
         return [*out, path]
+
+
+    def _streams(self, folder: Path) -> list[Path]:
+        """Files of ``[products]`` that belong to receivers, and the corrections."""
+        from .products import files, stream
+
+        kinds, out = self.scenario.products.files, []
+        if "ssr" in kinds:
+            corrections = stream.Corrections(self, self.scenario.products.ssr_interval)
+            out.append(stream.write_rtcm(folder / f"{self.scenario.name}_ssr.rtcm3", self, corrections=corrections))
+        for name, data in self.receivers.items():
+            stem, links = f"{self.scenario.name}_{name}", data.truth.links
+            if "rtcm" in kinds and data.config.marker() is not None:
+                out.append(stream.write_rtcm(folder / f"{stem}.rtcm3", self, name))
+            if "met" in kinds:
+                zenith = links.notes.get("zenith-delay")
+                if zenith is None:
+                    raise ValueError("[products]: 'met' needs the effect 'troposphere'")
+                ok = np.isfinite(zenith).all(axis=1)
+                lat, _, height = links.geodetic
+                out.append(files.write_met(folder / f"{stem}.met", name, links.receiver_xyz[0], links.epochs[ok], zenith[ok], float(lat[0]), float(height[0])))
+            if "nmea" in kinds:
+                from .analysis.sky import sky
+
+                used = np.array([np.sum(~data.truth.lost[r].all(axis=1)) for r in links.rows_of_epoch])
+                hdop = np.nan_to_num(sky(links).hdop, nan=99.9)
+                out.append(files.write_nmea(folder / f"{stem}.nmea", links.epochs, links.receiver_xyz, links.receiver_velocity, used, hdop))
+        return out
 
 
 def simulate(scenario, without: tuple[str, ...] = (), world: World | None = None) -> Simulation:
@@ -115,18 +180,51 @@ def simulate(scenario, without: tuple[str, ...] = (), world: World | None = None
             raise ValueError(f"unknown effect {name!r}; available: {', '.join(sorted(known))}")
     world = world or World(scenario)
     streams = RandomStreams(scenario.seed)
-    return Simulation(scenario, world, {r.name: _receiver(scenario, world, r, streams, without) for r in scenario.receivers})
+    bodies = {p.name: _platform(scenario, p, streams) for p in scenario.platforms}
+    receivers = {r.name: _receiver(scenario, world, r, streams, without, bodies) for r in scenario.receivers}
+    return Simulation(scenario, world, receivers, {p.name: _measure(scenario, p, bodies[p.name], streams) for p in scenario.platforms})
+
+
+def _platform(scenario: Scenario, config, streams: RandomStreams) -> Platform:
+    attitude = config.attitude
+    if config.motion is not None:
+        path = Drive(**{"duration": scenario.duration, "rng": streams("motion", config.name), **config.motion})
+        table = path.attitude if attitude == "motion" else None
+    else:
+        path = _path(scenario, config.trajectory)
+        table = read_attitude(scenario.path(config.trajectory), scenario.start) if isinstance(config.trajectory, (str, Path)) else None
+        if table is None and attitude == "motion":
+            table = AttitudeFromMotion(path, -0.9, scenario.duration + 0.9)
+    if attitude == "level":
+        table = AttitudeTable([0.0, 0.0, 0.0])
+    elif not isinstance(attitude, str):
+        table = AttitudeTable(attitude)
+    elif attitude != "motion":
+        raise ValueError(f"platform {config.name!r}: attitude {attitude!r}; 'motion', 'level' or rows [seconds, roll, pitch, heading]")
+    return Platform(path, table)
+
+
+def _measure(scenario: Scenario, config, body: Platform, streams: RandomStreams) -> PlatformData:
+    seconds = (scenario.epochs - scenario.epochs[0]).astype(np.int64) / 1e9
+    out = PlatformData(body, scenario.epochs, *body.state(seconds), np.degrees(body.attitude(seconds)))
+    if config.imu is not None:
+        out.imu, out.imu_truth = Imu(**config.imu).measure(body, scenario.start, scenario.duration, streams("imu", config.name))
+    return out
 
 
 def _trajectory(scenario: Scenario, receiver: Receiver):
     marker = receiver.marker()
     if marker is not None:
         return Static(marker)
-    if isinstance(receiver.trajectory, (str, Path)):
-        return read_trajectory(scenario.path(receiver.trajectory), scenario.start)
-    if hasattr(receiver.trajectory, "state"):
-        return receiver.trajectory
-    t, lat, lon, h = np.array(receiver.trajectory, dtype=float).T
+    return _path(scenario, receiver.trajectory)
+
+
+def _path(scenario: Scenario, trajectory):
+    if isinstance(trajectory, (str, Path)):
+        return read_trajectory(scenario.path(trajectory), scenario.start)
+    if hasattr(trajectory, "state"):
+        return trajectory
+    t, lat, lon, h = np.array(trajectory, dtype=float).T
     return Waypoints(t, np.radians(lat), np.radians(lon), h)
 
 
@@ -140,7 +238,7 @@ def _offset(xyz: np.ndarray, enu: np.ndarray) -> np.ndarray:
     return np.column_stack([-so * e - sl * co * n + cl * co * u, co * e - sl * so * n + cl * so * u, cl * n + sl * u])
 
 
-def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: RandomStreams, without) -> ReceiverData:
+def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: RandomStreams, without, bodies: dict[str, Platform]) -> ReceiverData:
     epochs = scenario.epochs
     seconds = (epochs - epochs[0]).astype(np.int64) / 1e9
     chain = [effects.create(n, o) for n, o in scenario.effect_options(receiver).items() if n not in without]
@@ -151,12 +249,15 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
     settings = {**(profile(receiver.profile).clock if scenario.level == "realistic" else {}), **receiver.clock}
     clock = ReceiverClock(**settings) if "receiver-clock" not in without else ReceiverClock(None)
     offset, drift = clock.simulate(seconds, streams("receiver-clock", receiver.name))
-    path = _trajectory(scenario, receiver)
+    body = bodies[receiver.platform] if receiver.platform is not None else None
+    path = _trajectory(scenario, receiver) if body is None else None
+    turn = euler_to_matrix(*np.radians(np.asarray(receiver.orientation, dtype=float)))
+    tilted = body is not None or bool(np.any(receiver.orientation))
     delta = np.array([receiver.antenna_delta[1], receiver.antenna_delta[2], receiver.antenna_delta[0]], dtype=float)
     movers = [e for e in chain if e.stage == "site"]
 
     def position(shift: float) -> tuple[np.ndarray, np.ndarray]:
-        xyz, velocity = path.state(seconds - offset + shift)
+        xyz, velocity = path.state(seconds - offset + shift) if body is None else body.point(seconds - offset + shift, receiver.lever_arm)
         moved = xyz + _offset(xyz, delta)
         for e in movers:
             moved = moved + e.displacement(epochs + np.round((shift - offset) * 1e9).astype("timedelta64[ns]"), xyz)
@@ -167,6 +268,13 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
     satellites = [s for s in world.satellites if s[0] in signals]
     now, before, after = observe(world.orbits, satellites, signals, epochs, offset, position, receiver.name,
                                  np.radians(receiver.elevation_mask), world.channels)
+    for links in (now, before, after):
+        if tilted:
+            axes = ned_axes(links.receiver_xyz) if body is None else body.axes(seconds - offset + links.shift)
+            links.antenna_axes = axes @ turn
+        if not isinstance(path, Static):
+            h = 0.05
+            links.jerk = (position(links.shift + h)[1] - 2.0 * links.receiver_velocity + position(links.shift - h)[1]) / h**2
 
     truth = Truth(now, offset, drift)
     lost = np.isnan(now.frequency) | ~_sent(world, now)

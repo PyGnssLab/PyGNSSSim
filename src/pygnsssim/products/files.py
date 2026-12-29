@@ -1,5 +1,5 @@
 """Writing of product files: orbits (SP3-d), clocks (RINEX clock), biases (SINEX-BIAS), Earth rotation (IGS ERP), navigation messages (RINEX),
-attitude (ORBEX) and maps of the ionosphere (IONEX).
+attitude (ORBEX), maps of the ionosphere (IONEX), meteorological data (RINEX) and positions as NMEA sentences.
 
 References
 ----------
@@ -301,3 +301,63 @@ def write_ionex(path, epochs: np.ndarray, lats: np.ndarray, lons: np.ndarray, te
             out += ["".join(v[j: j + 16]) for j in range(0, len(v), 16)]
         out.append(_label(f"{k + 1:6d}", "END OF TEC MAP"))
     return _save(path, [*out, _label("", "END OF FILE")])
+
+
+# ---------------------------------------------------------------------------
+# receivers
+# ---------------------------------------------------------------------------
+def write_met(path, name: str, xyz, epochs: np.ndarray, zenith: np.ndarray, lat: float, height: float) -> Path:
+    """Meteorological observations (RINEX 3.05) that belong to the troposphere of the simulation.
+
+    ``zenith`` (n, 2): hydrostatic and wet zenith delay [m].  The pressure is the one that gives the hydrostatic delay (Davis et al., 1985), the temperature
+    that of the standard atmosphere, the humidity the one that gives the wet delay with this temperature (Saastamoinen, 1972).
+    """
+    from pygnsslab.models.troposphere import standard_atmosphere
+
+    temperature = standard_atmosphere(height)[1]
+    pressure = zenith[:, 0] * (1.0 - 0.00266 * np.cos(2.0 * lat) - 0.28e-6 * height) / 0.0022768
+    vapour = zenith[:, 1] / (0.002277 * (1255.0 / temperature + 0.05))
+    humidity = 100.0 * vapour / (6.108 * np.exp((17.15 * temperature - 4684.0) / (temperature - 38.45)))
+    kinds = ("PR", "TD", "HR", "ZW", "ZD")
+    out = [_label(f"{3.05:9.2f}{'':11}{'METEOROLOGICAL DATA':<20}", "RINEX VERSION / TYPE"),
+           _label(f"{'pygnsssim ' + __version__:<20}{'PyGNSSLab':<20}{_now():<20}", "PGM / RUN BY / DATE"),
+           _label("SIMULATED DATA, NOT MEASURED", "COMMENT"), _label(name, "MARKER NAME"),
+           _label(f"{len(kinds):6d}" + "".join(f"    {k}" for k in kinds), "# / TYPES OF OBSERV")]
+    out += [_label(f"{'':40}{0.0:7.1f}    {k}", "SENSOR MOD/TYPE/ACC") for k in kinds]
+    out.append(_label("".join(f"{float(v):14.4f}" for v in xyz) + f"{height:14.4f} PR", "SENSOR POS XYZ/H"))
+    out.append(_label("", "END OF HEADER"))
+    for k, t in enumerate(epochs):
+        y, mo, d, h, mi, s = _calendar(t)
+        values = (pressure[k], temperature - 273.15, humidity[k], 1e3 * zenith[k, 1], 1e3 * zenith[k, 0])
+        out.append(f" {y:4d} {mo:2d} {d:2d} {h:2d} {mi:2d} {int(s):2d}" + "".join(f"{v:7.1f}" for v in values))
+    return _save(path, out)
+
+
+def write_nmea(path, epochs: np.ndarray, xyz: np.ndarray, velocity: np.ndarray, satellites: np.ndarray, hdop: np.ndarray) -> Path:
+    """GGA and RMC sentences of the true positions (n, 3); the height is ellipsoidal, the geoid height zero."""
+    from pygnsslab.coords import ecef_to_geodetic
+
+    lat, lon, height = ecef_to_geodetic(xyz)
+    sl, cl, so, co = np.sin(lat), np.cos(lat), np.sin(lon), np.cos(lon)
+    east = co * velocity[:, 1] - so * velocity[:, 0]
+    north = cl * velocity[:, 2] - sl * (co * velocity[:, 0] + so * velocity[:, 1])
+    out = []
+
+    def sentence(text):
+        check = 0
+        for ch in text:
+            check ^= ord(ch)
+        out.append(f"${text}*{check:02X}")
+
+    def angle(value, width, letters):
+        minutes = round(abs(np.degrees(value)) * 60.0, 7)
+        return f"{int(minutes // 60):0{width}d}{minutes % 60:010.7f},{letters[int(value < 0)]}"
+
+    for k, t in enumerate(epochs):
+        y, mo, d, h, mi, s = _calendar(gtime.gpst_to_utc(t))
+        clock = f"{h:02d}{mi:02d}{s:05.2f}"
+        place = angle(lat[k], 2, "NS") + "," + angle(lon[k], 3, "EW")
+        sentence(f"GNGGA,{clock},{place},1,{int(satellites[k]):02d},{min(hdop[k], 99.9):.1f},{height[k]:.4f},M,0.0,M,,")
+        course = np.degrees(np.arctan2(east[k], north[k])) % 360.0
+        sentence(f"GNRMC,{clock},A,{place},{np.hypot(east[k], north[k]) * 3600.0 / 1852.0:.3f},{course:.2f},{d:02d}{mo:02d}{y % 100:02d},,,A")
+    return _save(path, out)

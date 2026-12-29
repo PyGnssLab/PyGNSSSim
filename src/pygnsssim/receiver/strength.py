@@ -1,4 +1,4 @@
-"""Signal strength as a function of the elevation.
+"""Signal strength as a function of the elevation above the plane of the antenna.
 
 ``model = "simple"``
     C/N0 = horizon + (zenith - horizon) sin(elevation), the same for all signals.
@@ -34,7 +34,7 @@ class SignalStrength(Effect):
         self.offset, self.satellite_sigma = float(offset), float(satellite_sigma)
 
     def __call__(self, links, random) -> Contribution:
-        s = np.sin(links.elevation)
+        s = np.sin(links.antenna_elevation)                                              # mostly the pattern of the antenna
         value = np.full(links.shape, np.nan)
         for letter, names in links.signals.items():
             rows = links.system == letter

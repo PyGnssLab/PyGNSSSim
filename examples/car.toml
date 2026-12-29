@@ -1,0 +1,42 @@
+# A car with two antennas and an inertial measurement unit, and a base station.  Downloads the broadcast ephemerides of the day.
+[scenario]
+name = "car"
+start = 2026-06-01T06:00:00
+duration = "15min"
+interval = 1
+seed = 1
+
+[space]
+systems = "GE"
+
+[products]
+files = ["nav", "rtcm"]                 # broadcast ephemerides, and the stream of the base station
+
+[[platform]]
+name = "CAR"
+
+[platform.motion]
+vehicle = "car"
+speed = 13.9                            # m/s
+start = 60                              # seconds
+repeat = "loop"
+route = [[41.1010, 29.0200, 95], [41.1055, 29.0200, 98], [41.1055, 29.0290, 104], [41.1010, 29.0290, 97]]
+
+[platform.imu]
+grade = "tactical"
+rate = 100
+lever_arm = [0.2, 0.0, 0.1]             # forward, right, down [m]
+
+[[receiver]]
+name = "BASE"
+position = [41.1045, 29.0193, 147.2]
+
+[[receiver]]
+name = "FRNT"
+platform = "CAR"
+lever_arm = [1.0, 0.0, -1.5]
+
+[[receiver]]
+name = "REAR"
+platform = "CAR"
+lever_arm = [-1.0, 0.0, -1.5]

@@ -59,6 +59,41 @@ speed = (car.truth.links.receiver_velocity**2).sum(axis=1) ** 0.5
 assert 5 < speed.mean() < 15
 ```
 
+### Vehicles with several antennas and an IMU
+
+A `[[platform]]` moves and turns, and carries receivers at their `lever_arm` (forward, right, down). `motion` lets a vehicle drive along a route: `"car"`, `"truck"`, `"aircraft"`,
+`"multicopter"`, `"ship"` or `"pedestrian"`, with limits of speed and acceleration, stops, and the attitude that belongs to the motion. A `trajectory` works as well.
+
+```toml
+[[platform]]
+name = "CAR"
+motion = { vehicle = "car", speed = 11.0, start = 30, route = [[46.880, 7.460, 900], [46.890, 7.460, 905], [46.890, 7.475, 915]] }
+
+[platform.imu]
+grade = "industrial"            # "consumer", "industrial", "tactical", "navigation", "perfect"
+rate = 100                      # Hz
+lever_arm = [0.2, 0.0, 0.1]
+
+[[receiver]]
+name = "ROOF"
+platform = "CAR"
+lever_arm = [0.5, 0.0, -1.5]
+```
+
+```python
+vehicle = ps.simulate({
+    **scenario,
+    "platform": [{"name": "CAR", "imu": {"grade": "tactical"}, "motion": {"vehicle": "car", "start": 30, "route": [[46.880, 7.460, 900], [46.890, 7.460, 905], [46.890, 7.475, 915]]}}],
+    "receiver": [{"name": "FRNT", "platform": "CAR", "lever_arm": [0.8, 0, -1.5]}, {"name": "REAR", "platform": "CAR", "lever_arm": [-0.8, 0, -1.5]}],
+})
+body = vehicle.platforms["CAR"]
+print(body.attitude[20])                        # roll, pitch, heading [deg]
+print(body.imu.accel[:3], body.imu_truth["accel_bias"][0])
+```
+
+`write` adds a table of the motion and one of the IMU. The antenna turns with the platform: its phase centre, its gain and the phase wind-up follow. A receiver at rest can
+have an `orientation` (roll, pitch, heading), if its antenna is not level or does not point to the north.
+
 ## 2. Effects
 
 `pygnsssim effects` lists all effects with their options. Six are active unless they are switched off: `group-delay`, `shapiro`, `troposphere`, `ionosphere`,
@@ -166,6 +201,15 @@ satellites = ["G05", "G30"]
 [effects.ionosphere]
 model = "nequick"
 
+[effects.travelling-ionosphere]         # a wave that passes the stations one after another
+amplitude = 0.5                         # TECU
+period = 900
+speed = 200
+azimuth = 180
+
+[effects.ground-motion]
+steps = [[600, 0.3, -0.1, 0.05, 8]]     # an earthquake: seconds, east, north, up [m], rise time
+
 [receiver.clock]
 steering = "millisecond"                # or "continuous"
 ```
@@ -183,6 +227,16 @@ print(slips.links.names[row], slips.slip[row, column], slips.flag[row, column]) 
 The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`, `att` (ORBEX), `ionex`. With `accuracy` these
 files get errors, `"final"`, `"rapid"`, `"ultra-observed"` or `"ultra-predicted"` of the size that the IGS states, or own ones,
 `accuracy = { orbit = 0.05, clock_variation = 5e-11, phase_bias = 0.01 }`. The observations do not change with them.
+
+Further files belong to the receivers: `rtcm` (stream of a base station, RTCM 3), `met` (RINEX meteorological data), `nmea` (true positions); `ssr` are corrections to the broadcast
+ephemerides (IGS SSR). For a test in real time the messages can be taken one by one, late or interrupted:
+
+```python
+from pygnsssim.products.stream import messages
+
+for seconds, message in messages(sim, "ROOF", latency=1.2, outages=[[300, 360]]):
+    pass                                        # send(message) at the time seconds
+```
 
 `clocks = "simulated"` in `[space]` replaces the clocks of the satellites by simulated ones with the stability of their type.
 
@@ -246,6 +300,8 @@ fixed = close_ppp(station, ambiguity_resolution=True)
 print(fixed)
 assert np.linalg.norm(fixed.final) < 0.01
 ```
+
+`close_heading` uses two antennas on a platform, `close_ins` a base station and the IMU, `close_network` a virtual reference station from a network of receivers.
 
 A closed loop tests the conventions, not the physics, see [validation](validation.md).
 
