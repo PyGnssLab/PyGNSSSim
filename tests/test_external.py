@@ -57,3 +57,19 @@ def test_baseline(files):
     e = _enu(xyz, sim["ROVE"].config.marker())
     assert np.mean(q == 1) > 0.6
     assert np.all(np.abs(np.median(e[60:][q[60:] == 1], axis=0)) < [0.006, 0.006, 0.015])            # fixed epochs of the second half
+
+
+def test_precise_point_positioning(zimm, data, tmp_path):
+    """RTKLIB uses the simulated orbits, clocks and Earth rotation, and its own models of wind-up, antennas and tides."""
+    sim = ps.simulate(zimm, without=("noise",))
+    sim.write(tmp_path, truth="none")
+    for name, target in (("igs20_2309_satellites_sample.atx.gz", "s.atx"), ("igs20_sample.atx.gz", "r.atx")):
+        with gzip.open(data / name) as a, open(tmp_path / target, "wb") as b:
+            shutil.copyfileobj(a, b)
+    xyz, _ = _solve(tmp_path, ["zimm_ZIMM.rnx", "zimm.nav", "zimm.sp3", "zimm.clk"], **{
+        "pos1-posmode": "ppp-static", "pos1-navsys": "1", "pos1-tidecorr": "on", "pos1-ionoopt": "dual-freq", "pos1-tropopt": "est-ztd",
+        "pos1-sateph": "precise", "pos1-posopt1": "on", "pos1-posopt2": "on", "pos1-posopt3": "on", "pos2-armode": "off", "ant1-anttype": "*",
+        "file-satantfile": tmp_path / "s.atx", "file-rcvantfile": tmp_path / "r.atx", "file-eopfile": tmp_path / "zimm.erp"})
+    e = _enu(xyz, sim.first.config.marker())
+    assert len(e) > 200
+    assert np.all(np.abs(e[-1]) < [0.01, 0.01, 0.02])

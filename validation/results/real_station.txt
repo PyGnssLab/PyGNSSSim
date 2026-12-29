@@ -1,0 +1,10 @@
+Station ZIMM, GPS, 2024-04-09 00:00-02:50: ionosphere-free phase, real minus simulated, RMS [mm]
+left out of the simulation         all  10-20°  20-40°  40-90°   observations
+-                                  7.2    14.7     5.5     2.7   2963
+satellite-antenna                 20.1    36.4    13.6    14.5   2965
+receiver-antenna                   9.0    18.6     6.7     3.3   2965
+phase-windup                       8.7    18.1     6.7     2.9   2965
+solid-earth-tide                  22.5    45.7    13.5    12.2   2965
+pole-tide                          7.3    15.1     5.6     2.7   2963
+shapiro                            7.4    15.3     5.6     2.7   2963
+troposphere                       20.4    47.1    13.1     4.5   2896

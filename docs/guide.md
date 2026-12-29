@@ -85,6 +85,55 @@ quiet = ps.simulate(scenario, without=("noise",))
 assert np.array_equal(sim.first.truth.code["troposphere"], quiet.first.truth.code["troposphere"])
 ```
 
+### The geodetic level
+
+With precise orbits the effects that matter at the level of millimetres are active as well: `satellite-antenna`, `receiver-antenna`, `phase-windup`, `solid-earth-tide`,
+`pole-tide`, `satellite-bias`, `receiver-bias`. The setting `level = "geodetic"` or `"basic"` in `[scenario]` chooses the set directly. All files are downloaded if
+nothing else is said:
+
+```toml
+[scenario]
+name = "ista"
+start = 2026-06-01T00:00:00
+duration = "24h"
+
+[space]
+systems = "GE"
+orbits = "precise"              # final products of CODE: orbits, clocks, biases, attitude, Earth rotation, antennas
+
+[[receiver]]
+name = "ISTA"
+position = [41.1045, 29.0193, 147.2]
+antenna = "LEIAR25.R4      LEIT"        # columns 17-20: radome
+
+[effects.troposphere]
+model = "vmf3"
+```
+
+Here with the files of the tests:
+
+```python
+day = "tests/data/COD0OPSFIN_20241000000_"
+geodetic = {
+    "scenario": {"name": "zimm", "start": "2024-04-09T00:00:00", "duration": "170min", "interval": 30, "seed": 1},
+    "space": {"systems": "G", "orbits": "precise", "sp3": day + "ORB_sample.SP3.gz", "clk": day + "CLK_sample.CLK.gz",
+              "attitude": day + "ATT_sample.OBX.gz", "bias": day + "OSB_GPS_sample.BIA.gz", "erp": day + "01D_01D_ERP.ERP.gz",
+              "nav": "tests/data/BRDC00IGS_R_20241000000_02H_MN.rnx.gz",
+              "antex": ["tests/data/igs20_sample.atx.gz", "tests/data/igs20_2309_satellites_sample.atx.gz"]},
+    "products": {"files": ["sp3", "clk", "bia", "erp", "nav"], "accuracy": "exact"},
+    "receiver": [{"name": "ZIMM", "xyz": [4331296.7974, 567556.2244, 4633134.1571], "antenna": "TRM59800.00     NONE", "signals": {"G": ["1W", "2W"]}}],
+}
+station = ps.simulate(geodetic)
+```
+
+### Products and their errors
+
+The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`. With `accuracy` these
+files get errors, `"final"`, `"rapid"`, `"ultra-observed"` or `"ultra-predicted"` of the size that the IGS states, or own ones,
+`accuracy = { orbit = 0.05, clock_variation = 5e-11, phase_bias = 0.01 }`. The observations do not change with them.
+
+`clocks = "simulated"` in `[space]` replaces the clocks of the satellites by simulated ones with the stability of their type.
+
 ## 3. Results
 
 `sim["ROOF"]` (or `sim.first`) has the observations and the truth. `observations` is an `ObsData` of pygnsslab, which its positioning engines take directly.
@@ -136,9 +185,32 @@ print(result)
 assert np.abs(result.epochs).max() < 1e-4                     # metres
 ```
 
-`close_rtk(sim, "ROVE", "BASE")` computes a baseline between two receivers. A closed loop tests the conventions, not the physics, see [validation](validation.md).
+`close_rtk(sim, "ROVE", "BASE")` computes a baseline between two receivers, `close_ppp` a precise point positioning with the products of the simulation:
 
-## 6. Own effects
+```python
+from pygnsssim.analysis.closure import close_ppp
+
+fixed = close_ppp(station, ambiguity_resolution=True)
+print(fixed)
+assert np.linalg.norm(fixed.final) < 0.01
+```
+
+A closed loop tests the conventions, not the physics, see [validation](validation.md).
+
+## 6. Visibility
+
+```bash
+pygnsssim sky 41.10 29.02 100 --date 2026-06-01 --systems GREC --mask 10 --session 60
+```
+
+```python
+from pygnsssim.analysis.sky import sky
+
+s = sky(sim.first.truth.links)
+print(s.total.min(), s.pdop.mean())
+```
+
+## 7. Own effects
 
 An effect is a class with a name. It gets the table of all [links](../src/pygnsssim/links.py) (elevation, azimuth, time, position, frequency, ...) and returns what it adds.
 

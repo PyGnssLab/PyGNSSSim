@@ -16,6 +16,19 @@ BASELINE = {
 }
 
 
+PRODUCT = str(DATA / "COD0OPSFIN_20241000000_")
+#: station ZIMM with the precise products of the day
+ZIMM = {
+    "scenario": {"name": "zimm", "start": "2024-04-09T00:00:00", "duration": "170min", "interval": 30, "seed": 3},
+    "space": {"systems": "G", "orbits": "precise", "sp3": PRODUCT + "ORB_sample.SP3.gz", "clk": PRODUCT + "CLK_sample.CLK.gz",
+              "attitude": PRODUCT + "ATT_sample.OBX.gz", "bias": PRODUCT + "OSB_GPS_sample.BIA.gz", "erp": PRODUCT + "01D_01D_ERP.ERP.gz",
+              "nav": str(NAV), "antex": [str(DATA / "igs20_sample.atx.gz"), str(DATA / "igs20_2309_satellites_sample.atx.gz")]},
+    "products": {"files": ["nav", "sp3", "clk", "bia", "erp"], "orbit_interval": 300},
+    "receiver": [{"name": "ZIMM", "xyz": [4331296.7974, 567556.2244, 4633134.1571], "antenna": "TRM59800.00     NONE",
+                  "antenna_delta": [0.1, 0, 0], "signals": {"G": ["1W", "2W"]}}],
+}
+
+
 @pytest.fixture(scope="session")
 def data() -> Path:
     return DATA
@@ -42,3 +55,15 @@ def quiet():
 @pytest.fixture
 def rng():
     return np.random.default_rng(20260101)
+
+
+@pytest.fixture
+def zimm() -> dict:
+    """Description of a station with precise products, two hours and fifty minutes of GPS."""
+    return copy.deepcopy(ZIMM)
+
+
+@pytest.fixture(scope="session")
+def precise():
+    """The station with precise products, without noise."""
+    return ps.simulate(copy.deepcopy(ZIMM), without=("noise",))

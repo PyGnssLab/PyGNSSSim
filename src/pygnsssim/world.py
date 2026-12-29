@@ -7,6 +7,7 @@ listed with a checksum, so a simulation can be repeated.
 from __future__ import annotations
 
 import hashlib
+import warnings
 from functools import cached_property
 from pathlib import Path
 
@@ -24,8 +25,16 @@ class World:
         self.scenario = scenario
         #: file name -> checksum of the files that were read
         self.files: dict[str, str] = {}
+        #: messages about data that are missing, each one once
+        self.messages: list[str] = []
         if orbits is not None:
             self.__dict__["orbits"] = orbits
+
+    def warn(self, text: str) -> None:
+        """Report missing data; the same message is shown once."""
+        if text not in self.messages:
+            self.messages.append(text)
+            warnings.warn(text, stacklevel=3)
 
     # ---- files ----------------------------------------------------------
     @cached_property
@@ -73,6 +82,17 @@ class World:
             raise ValueError(f"[space]: unknown orbits {s.orbits!r}: 'broadcast' or 'precise'")
         if not orbit_sources.covers(source, self.scenario.epochs):
             raise ValueError("the orbits do not cover the time of the scenario")
+        if s.clocks == "simulated":
+            from .randomness import RandomStreams
+            from .space.clocks import SimulatedClocks
+
+            types = {}
+            for sat in orbit_sources.satellites_of(source):
+                antenna = self.antex.satellite(sat, self.scenario.epochs[0])
+                types[sat] = antenna.type.strip() if antenna is not None else ""
+            source = SimulatedClocks(source, self.scenario.epochs, RandomStreams(self.scenario.seed).child("satellite-clock"), types)
+        elif s.clocks != "source":
+            raise ValueError(f"[space]: unknown clocks {s.clocks!r}: 'source' or 'simulated'")
         return source
 
     @cached_property
@@ -85,6 +105,47 @@ class World:
     def channels(self) -> dict[str, int]:
         """Frequency channels of the GLONASS satellites."""
         return self.nav.glonass_channels() if "R" in self.scenario.space.systems else {}
+
+    @cached_property
+    def antex(self):
+        """Antenna calibrations: one file, or one with the receivers and one with the satellites."""
+        s = self.scenario.space
+        paths = self._files(s.antex, lambda day: self.downloader.antex(day))
+        if len(paths) > 1 and s.antex != "auto":
+            return io.CombinedAntex(io.read_antex(paths[0]), io.read_antex(paths[1]))
+        return io.read_antex(paths[0])
+
+    def _optional(self, name: str, download, read):
+        value = getattr(self.scenario.space, name)
+        return None if value in ("none", "", None) else read(*self._files(value, download))
+
+    @cached_property
+    def attitude(self):
+        """Attitude quaternions, or ``None``."""
+        if self.scenario.space.attitude == "auto" and self.scenario.space.orbits != "precise":
+            return None                                             # the products of the day belong to precise orbits
+        return self._optional("attitude", lambda day: self.downloader.attitude(day, ac=self.scenario.space.center), io.read_orbex)
+
+    @cached_property
+    def bias(self):
+        """Biases of the satellites that belong to the precise clocks, or ``None``."""
+        if self.scenario.space.orbits != "precise":
+            return None
+        return self._optional("bias", lambda day: self.downloader.bias(day, ac=self.scenario.space.center), io.read_bias)
+
+    @cached_property
+    def erp(self):
+        """Earth rotation parameters, or ``None``."""
+        return self._optional("erp", lambda day: self.downloader.erp(day, ac=self.scenario.space.center), io.read_erp)
+
+    def sun(self, links) -> np.ndarray:
+        """Earth-fixed positions of the Sun at the epochs of ``links``; computed once."""
+        if "_sun" not in self.__dict__:
+            from .space.attitude import sun_positions
+
+            erp = self.erp if self.scenario.space.erp != "auto" or self.scenario.level == "geodetic" else None
+            self._sun = sun_positions(links, erp)
+        return self._sun
 
     # ---- atmosphere -----------------------------------------------------
     def klobuchar(self) -> tuple[np.ndarray, np.ndarray]:
