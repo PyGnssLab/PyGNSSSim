@@ -1,0 +1,28 @@
+# An antenna above the sea: the strength of low satellites oscillates with the height above the water.  Downloads the broadcast ephemerides.
+[scenario]
+name = "tide"
+start = 2026-06-01T00:00:00
+duration = "24h"
+interval = 30
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[products]
+files = ["snr"]                         # strengths of the signals for gnssrefl
+
+[[receiver]]
+name = "PIER"
+position = [41.2, 29.1, 45.0]
+elevation_mask = 3
+
+[effects.multipath-random]
+enabled = false
+
+[effects.ground-reflection]
+height = { mean = 5.0, tides = [[0.3, 12.42, 40.0], [0.1, 24.0, 10.0]] }
+surface = { kind = "water", salinity = 18, temperature = 20 }
+roughness = 0.05
+azimuth = [270, 90]

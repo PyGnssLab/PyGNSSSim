@@ -227,13 +227,69 @@ row, column = np.argwhere(slips.slip != 0)[0]
 print(slips.links.names[row], slips.slip[row, column], slips.flag[row, column])       # G05 7.0 False
 ```
 
+### Between buildings
+
+The effect `scene` follows the rays between buildings, the ground and trees: satellites are hidden, seen by reflection only (NLOS), or weakened at an edge. Buildings are given one by one, or come from a file of OpenStreetMap
+(`.osm`), GeoJSON, CityGML (`.gml`) or OBJ:
+
+```toml
+[effects.scene]
+file = "quarter.osm"                    # buildings with their tags height or building:levels
+origin = [41.0055, 28.9769, 71.0]       # zero point: latitude, longitude, height of the ground
+order = 2                               # reflections one after another
+trees = [{ position = [12, 40], radius = 3, bottom = 2, top = 9 }]
+
+[effects.multipath-random]              # at the level "realistic": the scene takes its place
+enabled = false
+```
+
+```python
+street = [{"footprint": [[10, -100], [20, -100], [20, 100], [10, 100]], "height": 20},           # east, north [m]
+          {"footprint": [[-20, -100], [-10, -100], [-10, 100], [-20, 100]], "height": 20, "surface": "glass"}]
+canyon = ps.simulate({**scenario, "effects": {"scene": {"buildings": street}}}).first.truth
+hidden = canyon.links.notes["nlos"] & ~canyon.lost[:, 0]                                     # received without a line of sight
+print(np.median(canyon.code["scene"][hidden, 0]))                                            # their ranges are some metres too long
+```
+
+The truth file has the mark `nlos` for every satellite and epoch. Without a map, `land-mobile` draws the channel of a kind of surroundings at random (ITU-R P.681); the states change with the way that the receiver travels:
+
+```toml
+[effects.land-mobile]
+environment = "suburban"                # "urban", "village", "wooded", "residential"
+delay = 30.0                            # mean detour of diffuse waves [m]; without it there are no errors of the code
+```
+
+### Reflectometry
+
+`ground-reflection` makes the strength of low satellites oscillate as at a tide gauge or a snow station. The height of the antenna may be a number, a table over time, or a tide:
+
+```toml
+[effects.ground-reflection]
+height = { mean = 5.0, tides = [[1.0, 12.42, 40.0]] }       # metres; amplitude [m], period [h], phase [deg]
+surface = "sea water"
+azimuth = [90, 200]                                         # where the water is
+roughness = 0.05
+
+[products]
+files = ["snr"]                                             # strengths for gnssrefl
+```
+
+```python
+from pygnsssim.analysis.reflectometry import reflector_heights
+
+pier = {**scenario, "scenario": {**scenario["scenario"], "duration": "90min"},
+        "effects": {"ground-reflection": {"height": 4.0, "surface": "sea water"}}}
+arcs = reflector_heights(ps.simulate(pier).first.truth)
+print(np.median([a.height for a in arcs]))                                                   # 4.0
+```
+
 ### Products and their errors
 
 The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`, `att` (ORBEX), `ionex`. With `accuracy` these
 files get errors, `"final"`, `"rapid"`, `"ultra-observed"` or `"ultra-predicted"` of the size that the IGS states, or own ones,
 `accuracy = { orbit = 0.05, clock_variation = 5e-11, phase_bias = 0.01 }`. The observations do not change with them.
 
-Further files belong to the receivers: `rtcm` (stream of a base station, RTCM 3), `met` (RINEX meteorological data), `nmea` (true positions); `ssr` are corrections to the broadcast
+Further files belong to the receivers: `rtcm` (stream of a base station, RTCM 3), `met` (RINEX meteorological data), `nmea` (true positions), `snr` (strengths for gnssrefl); `ssr` are corrections to the broadcast
 ephemerides (IGS SSR). For a test in real time the messages can be taken one by one, late or interrupted:
 
 ```python

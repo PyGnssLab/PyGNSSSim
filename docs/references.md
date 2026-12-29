@@ -22,7 +22,10 @@ How this list is kept:
 * IS-GPS-200N (2022) NAVSTAR GPS Space Segment/Navigation User Segment Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-200N.pdf>
 * IS-GPS-705J (2022) NAVSTAR GPS Space Segment/User Segment L5 Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-705J.pdf>
 * ITU-R P.2040 (2021) Effects of building materials and structures on radiowave propagation above about 100 MHz. Recommendation ITU-R P.2040-2, September 2021. <https://www.itu.int/rec/R-REC-P.2040-2-202109-S>
+* ITU-R P.526 (2019) Propagation by diffraction. Recommendation ITU-R P.526-15, October 2019. <https://www.itu.int/rec/R-REC-P.526-15-201910-S>
 * ITU-R P.527 (2021) Electrical characteristics of the surface of the Earth. Recommendation ITU-R P.527-6, September 2021. <https://www.itu.int/rec/R-REC-P.527-6-202109-S>
+* ITU-R P.681 (2019) Propagation data required for the design systems in the land mobile-satellite service. Recommendation ITU-R P.681-11, August 2019. <https://www.itu.int/rec/R-REC-P.681-11-201908-I>
+* ITU-R P.833 (2021) Attenuation in vegetation. Recommendation ITU-R P.833-10, September 2021. <https://www.itu.int/rec/R-REC-P.833-10-202109-I>
 * Kouba J, Mireault Y (1998) New IGS ERP Format (version 2). IGS Electronic Mail 1943, 10 July 1998. <https://files.igs.org/pub/data/format/erp.txt>
 * Petit G, Luzum B (eds) (2010) IERS Conventions (2010). IERS Technical Note 36, Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main. <https://www.iers.org/iers/en/publications/technicalnotes/tn36>
 * Ray J, Gurtner W (2006) RINEX Extensions to Handle Clock Information, Version 3.00, 14 November 2006. <https://files.igs.org/pub/data/format/rinex_clock300.txt>
@@ -33,8 +36,10 @@ How this list is kept:
 
 ## Books, papers and reports
 
+* Abramowitz M, Stegun IA (eds) (1964) Handbook of Mathematical Functions. National Bureau of Standards, Applied Mathematics Series 55. Not consulted itself; the formulas were compared with SciPy
 * Ashby N (2003) Relativity in the Global Positioning System. Living Reviews in Relativity 6:1. doi:10.12942/lrr-2003-1
 * Bar-Shalom Y, Li XR, Kirubarajan T (2002) Estimation with Applications to Tracking and Navigation. Wiley. doi:10.1002/0471221279
+* Bennett GG (1982) The Calculation of Astronomical Refraction in Marine Navigation. Journal of Navigation 35(2):255-259. doi:10.1017/S0373463300022037
 * Betz JW, Kolodziejski KR (2009a) Generalized Theory of Code Tracking with an Early-Late Discriminator Part I: Lower Bound and Coherent Processing. IEEE Transactions on Aerospace and Electronic Systems 45(4):1538-1556. doi:10.1109/TAES.2009.5310316
 * Betz JW, Kolodziejski KR (2009b) Generalized Theory of Code Tracking with an Early-Late Discriminator Part II: Noncoherent Processing and Numerical Results. IEEE Transactions on Aerospace and Electronic Systems 45(4):1557-1564. doi:10.1109/TAES.2009.5310317
 * Braasch MS (2017) Multipath. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 443-468. doi:10.1007/978-3-319-42928-1_15
@@ -62,6 +67,7 @@ How this list is kept:
 * Kouba J (2015) A Guide to Using International GNSS Service (IGS) Products. Natural Resources Canada, Ottawa. <https://files.igs.org/pub/resource/pubs/UsingIGSProductsVer21_cor.pdf>
 * Landskron D, Böhm J (2018a) VMF3/GPT3: refined discrete and empirical troposphere mapping functions. Journal of Geodesy 92(4):349-360. doi:10.1007/s00190-017-1066-2
 * Landskron D, Böhm J (2018b) Refined discrete and empirical horizontal gradients in VLBI analysis. Journal of Geodesy 92(12):1387-1399. doi:10.1007/s00190-018-1127-1
+* Loo C (1985) A statistical model for a land mobile satellite link. IEEE Transactions on Vehicular Technology 34(3):122-127. doi:10.1109/T-VT.1985.24048
 * Loyer S, Banville S, Geng J, Strasser S (2021) Exchanging satellite attitude quaternions for improved GNSS data processing consistency. Advances in Space Research 68(6):2441-2452. doi:10.1016/j.asr.2021.04.049
 * Mao A, Harrison CGA, Dixon TH (1999) Noise in GPS coordinate time series. Journal of Geophysical Research: Solid Earth 104(B2):2797-2816. doi:10.1029/1998JB900033
 * Meurer M, Antreich F (2017) Signals and Modulation. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 91-119. doi:10.1007/978-3-319-42928-1_4
@@ -76,8 +82,11 @@ How this list is kept:
 * Pavlis NK, Holmes SA, Kenyon SC, Factor JK (2012) The development and evaluation of the Earth Gravitational Model 2008 (EGM2008). Journal of Geophysical Research: Solid Earth 117(B4), 2011JB008916. doi:10.1029/2011JB008916
 * Picone JM, Hedin AE, Drob DP, Aikin AC (2002) NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues. Journal of Geophysical Research: Space Physics 107(A12), 1468, 2002JA009430. doi:10.1029/2002JA009430
 * Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
+* Prieto-Cerdeira R, Perez-Fontan F, Burzigotti P, Bolea-Alamañac A, Sanchez-Lago I (2010) Versatile two-state land mobile satellite channel model with first application to DVB-SH analysis. International Journal of Satellite Communications and Networking 28(5-6):291-315. doi:10.1002/sat.964
 * Pullen S, Park YS, Enge P (2009) Impact and mitigation of ionospheric anomalies on ground-based augmentation of GNSS. Radio Science 44(1), 2008RS004084. doi:10.1029/2008RS004084
+* Roesler C, Larson KM (2018) Software tools for GNSS interferometric reflectometry (GNSS-IR). GPS Solutions 22(3):80. doi:10.1007/s10291-018-0744-8
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
+* Santamaría-Gómez A, Watson C (2017) Remote leveling of tide gauges using GNSS reflectometry: case study at Spring Bay, Australia. GPS Solutions 21(2):451-459. doi:10.1007/s10291-016-0537-x
 * Schaer S, Villiger A, Arnold D, Dach R, Prange L, Jäggi A (2021) The CODE ambiguity-fixed clock and phase bias analysis products: generation, properties, and performance. Journal of Geodesy 95:81. doi:10.1007/s00190-021-01521-9
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
@@ -93,6 +102,7 @@ How this list is kept:
 * Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
 * Williams SDP (2003) The effect of coloured noise on the uncertainties of rates estimated from geodetic time series. Journal of Geodesy 76(9-10):483-494. doi:10.1007/s00190-002-0283-4
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303
+* Zavorotny VU, Larson KM, Braun JJ, Small EE, Gutmann ED, Bilich AL (2010) A Physical Model for GPS Multipath Caused by Land Reflections: Toward Bare Soil Moisture Retrievals. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing 3(1):100-110. doi:10.1109/JSTARS.2009.2033608
 * Zijlstra W, Hof AL (1997) Displacement of the pelvis during human walking: experimental data and model predictions. Gait & Posture 6(3):249-262. doi:10.1016/S0966-6362(97)00021-0
 * Zucca C, Tavella P (2005) The clock model and its relationship with the Allan and related variances. IEEE Transactions on Ultrasonics, Ferroelectrics and Frequency Control 52(2):289-296. doi:10.1109/TUFFC.2005.1406554
 
@@ -104,5 +114,6 @@ How this list is kept:
 * brahe: independent propagation of orbits in the tests; source of the table of EGM2008. <https://github.com/duncaneddy/brahe>
 * satkit: NRLMSISE-00, with which the density table was computed. <https://github.com/ssmichael1/satkit>
 * sgp4: propagation of two-line elements. <https://github.com/brandon-rhodes/python-sgp4>
+* gnssrefl 4.4.0: heights of reflectors in the validation, and the format of the files `snr66`. <https://github.com/kristinemlarson/gnssrefl>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)

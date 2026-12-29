@@ -1,0 +1,29 @@
+# A car in a street between two rows of houses.  Downloads the broadcast ephemerides.
+[scenario]
+name = "street"
+start = 2026-06-01T06:00:00
+duration = "2min"
+interval = 0.5
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "CAR"
+profile = "low-cost"
+trajectory = [[-5, 41.10360, 29.0193, 101.5], [60, 41.10450, 29.0193, 101.5], [130, 41.10540, 29.0193, 101.5]]
+
+[effects.multipath-random]
+enabled = false
+
+[effects.scene]
+origin = [41.1045, 29.0193, 100.0]
+order = 2
+buildings = [
+    { footprint = [[9, -70], [21, -70], [21, 70], [9, 70]], height = 18, surface = "brick" },
+    { footprint = [[-21, -70], [-9, -70], [-9, -8], [-21, -8]], height = 15, surface = "concrete" },
+    { footprint = [[-21, 8], [-9, 8], [-9, 70], [-21, 70]], height = 24, surface = "glass" },
+]
+trees = [{ position = [7, 85], radius = 3, bottom = 2.5, top = 9 }]

@@ -1,0 +1,8 @@
+2026-06-01: heights of the antenna above the surface [m]; arcs of all signals, elevation 5 to 25 degrees
+
+case                               truth  arcs   median  scatter   difference to the truth
+soil, 2 m                          2.000   219    2.000    0.000   median +0.000, rms 0.004
+sea, 4 m                           4.000   219    4.002    0.003   median +0.002, rms 0.003
+sea, 7 m                           7.000   219    7.000    0.000   median +0.000, rms 0.001
+snow, 0.6 m of 3 m, above ice      2.400   219    2.435    0.001   median +0.035, rms 0.040
+tide, 5 m +- 1 m                 changes   216    4.912    0.021   median +0.003, rms 0.038

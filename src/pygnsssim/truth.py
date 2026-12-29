@@ -74,6 +74,7 @@ class Truth:
             "sat_xyz": k.sat_xyz, "sat_clock": k.sat_clock, "sat_clock_relativistic": k.sat_clock_relativistic,
             "distance": k.distance, "elevation": k.elevation, "azimuth": k.azimuth, "cn0": k.cn0,
             "ambiguity": self.ambiguity, "slip": self.slip, "lost": self.lost, "flag": self.flag, "phase_lost": self.phase_lost,
+            "nlos": k.notes.get("nlos"),
         }
         for kind in ("code", "phase", "rate"):
             data.update({f"{kind}/{name}": v for name, v in getattr(self, kind).items()})
@@ -86,13 +87,15 @@ class Truth:
         rows, cols = np.nonzero(names != "")
         code, phase = self.table("code"), self.table("phase")
         head = ["time", "satellite", "signal", "elevation_deg", "azimuth_deg", "cn0_dbhz", "ambiguity_cycles", "lost"]
-        head += [f"code_{c}_m" for c in code] + [f"phase_{c}_m" for c in phase]
+        hidden = k.notes.get("nlos")
+        head += (["nlos"] if hidden is not None else []) + [f"code_{c}_m" for c in code] + [f"phase_{c}_m" for c in phase]
         time = np.datetime_as_string(k.epochs, unit="ms")
         deg = np.degrees(k.elevation), np.degrees(k.azimuth)
         with open(path, "w", encoding="ascii") as fh:
             fh.write(",".join(head) + "\n")
             for i, j in zip(rows, cols, strict=True):
-                values = [f"{code[c][i, j]:.5f}" for c in code] + [f"{phase[c][i, j]:.5f}" for c in phase]
+                values = [] if hidden is None else [str(int(hidden[i]))]
+                values += [f"{code[c][i, j]:.5f}" for c in code] + [f"{phase[c][i, j]:.5f}" for c in phase]
                 fh.write(f"{time[k.epoch_index[i]]},{k.names[i]},{names[i, j]},{deg[0][i]:.4f},{deg[1][i]:.4f},{k.cn0[i, j]:.2f},"
                          f"{self.ambiguity[i, j]:.1f},{int(self.lost[i, j])}," + ",".join(values) + "\n")
 
