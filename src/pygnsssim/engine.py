@@ -11,7 +11,7 @@ offsets ``dt`` of the clocks from GPS time.  ``docs/conventions.md`` explains th
 
 References
 ----------
-* Hauschild (2017): basic observation equations
+* Hauschild (2017a): basic observation equations
 
 Full entries: ``docs/references.md``.
 """
@@ -36,7 +36,9 @@ from .motion.trajectory import Static, Waypoints, read_trajectory
 from .products.collection import ProductSet
 from .randomness import RandomStreams
 from .receiver.clock import ReceiverClock
+from .receiver.profiles import profile
 from .scenario.config import DEFAULT_SIGNALS, Receiver, Scenario
+from .signals.catalog import sends
 from .truth import Truth
 from .world import World
 
@@ -146,7 +148,8 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
     for e in chain:
         e.prepare(world, receiver)
 
-    clock = ReceiverClock(**receiver.clock) if "receiver-clock" not in without else ReceiverClock(None)
+    settings = {**(profile(receiver.profile).clock if scenario.level == "realistic" else {}), **receiver.clock}
+    clock = ReceiverClock(**settings) if "receiver-clock" not in without else ReceiverClock(None)
     offset, drift = clock.simulate(seconds, streams("receiver-clock", receiver.name))
     path = _trajectory(scenario, receiver)
     delta = np.array([receiver.antenna_delta[1], receiver.antenna_delta[2], receiver.antenna_delta[0]], dtype=float)
@@ -166,8 +169,9 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
                                  np.radians(receiver.elevation_mask), world.channels)
 
     truth = Truth(now, offset, drift)
-    lost = np.isnan(now.frequency)
+    lost = np.isnan(now.frequency) | ~_sent(world, now)
     slip = np.zeros(now.shape)
+    flag = np.zeros(now.shape, dtype=bool)
     for links, sign in ((now, 0.0), (before, -1.0), (after, 1.0)):
         links.cn0 = np.zeros(links.shape)
         base = {"range": links.distance, "receiver-clock": C * (offset + sign * RATE_STEP * drift)[links.epoch_index],
@@ -201,10 +205,52 @@ def _receiver(scenario: Scenario, world: World, receiver: Receiver, streams: Ran
             lost = lost | _columns(c.lost, now.shape)
         if c.slip is not None:
             slip = slip + _columns(c.slip, now.shape)
+            flag = flag | _columns(c.flag if c.flag is not None else np.asarray(c.slip) != 0, now.shape)
 
-    truth.lost, truth.slip = lost, slip
+    truth.lost, truth.slip, truth.flag = lost, slip, flag
     truth.ambiguity = _ambiguities(now, lost, slip, streams.child("ambiguity", receiver.name))
+    if receiver.smoothing > 0.0:
+        truth.code["smoothing"] = _smoothing(truth, receiver.smoothing)
     return ReceiverData(receiver, _observations(world, receiver, truth), truth)
+
+
+def _smoothing(truth: Truth, constant: float) -> np.ndarray:
+    """Change of the code [m] if the receiver smooths it with the phase: a recursive filter with the weight interval / ``constant``, which starts anew
+    after every interruption and slip (Hauschild, 2017b)."""
+    links = truth.links
+    code, phase = truth.total("code"), truth.total("phase") + truth.ambiguity * truth.wavelength
+    out = np.zeros(links.shape)
+    t = links.seconds
+    for j in range(len(links.satellites)):
+        rows = links.rows_of_satellite(j)
+        k = links.epoch_index[rows]
+        for i in range(links.shape[1]):
+            value, count = 0.0, 0
+            for a, r in enumerate(rows):
+                if truth.lost[r, i] or not np.isfinite(phase[r, i]):
+                    count = 0
+                    continue
+                if count == 0 or k[a] != k[a - 1] + 1 or truth.slip[r, i] != 0:
+                    value, count = code[r, i], 1
+                    continue
+                count += 1
+                weight = max(1.0 / count, min((t[k[a]] - t[k[a - 1]]) / constant, 1.0))
+                value = weight * code[r, i] + (1.0 - weight) * (value + phase[r, i] - phase[rows[a - 1], i])
+                out[r, i] = value - code[r, i]
+    return out
+
+
+def _sent(world: World, links) -> np.ndarray:
+    """Which signals the satellites send, by their type in the antenna file (from the level "geodetic" on)."""
+    out = np.ones(links.shape, dtype=bool)
+    if world.scenario.level == "basic":
+        return out
+    for j, sat in enumerate(links.satellites):
+        antenna = world.antex.satellite(sat, links.epochs[0])
+        for i, signal in enumerate(links.signals[sat[0]]):
+            if antenna is not None and not sends(antenna.type.strip(), signal):
+                out[links.rows_of_satellite(j), i] = False
+    return out
 
 
 def _columns(value: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
@@ -256,7 +302,7 @@ def _observations(world: World, receiver: Receiver, truth: Truth) -> ObsData:
         for i, name in enumerate(names):
             for kind, v in observed.items():
                 values.setdefault(kind + name, np.full(len(links), np.nan))[rows] = v[rows, i]
-            lli.setdefault("L" + name, np.zeros(len(links), dtype=int))[rows] = (truth.slip[rows, i] != 0) & keep[rows, i]
+            lli.setdefault("L" + name, np.zeros(len(links), dtype=int))[rows] = truth.flag[rows, i] & keep[rows, i]
     order = sorted(values, key=lambda c: (c[1:], "CLDS".index(c[0])))
     approximate = np.round(links.receiver_xyz[0])                                   # to the metre: the truth is not in the file
     header = {

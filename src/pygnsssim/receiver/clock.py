@@ -61,6 +61,10 @@ class ReceiverClock:
     ``oscillator``: a name of :data:`OSCILLATORS`, an :class:`Oscillator`, or ``None`` for no noise.  ``offset`` [s], ``drift``
     [s/s] and ``aging`` [1/s] are the deterministic part.  ``table``: known offsets, rows [seconds, offset in s], linear in between, instead of
     a simulated clock.
+
+    ``steering``: what the receiver does against the growing offset.  ``"millisecond"``: a jump of one millisecond whenever the offset exceeds half of
+    it, as many geodetic receivers do; code and phase jump together.  ``"continuous"``: the frequency is controlled, and the offset returns to zero
+    with the time constant ``steering_time`` [s].
     """
 
     oscillator: str | Oscillator | None = "tcxo"
@@ -68,8 +72,12 @@ class ReceiverClock:
     drift: float = 0.0
     aging: float = 0.0
     table: list | None = None
+    steering: str = "none"
+    steering_time: float = 100.0
 
     def __post_init__(self):
+        if self.steering not in ("none", "millisecond", "continuous"):
+            raise ValueError(f"unknown steering {self.steering!r} of the clock; 'none', 'millisecond' or 'continuous'")
         if isinstance(self.oscillator, str):
             if self.oscillator in ("none", "perfect"):
                 self.oscillator = None
@@ -89,10 +97,29 @@ class ReceiverClock:
             return np.interp(t, node, value), rate[np.clip(np.searchsorted(node, t, side="right") - 1, 0, rate.size - 1)]
         x = self.offset + self.drift * t + 0.5 * self.aging * t**2
         y = self.drift + self.aging * t
-        if self.oscillator is None or t.size < 2:
-            return x, y
-        nx, ny = two_state_noise(t, self.oscillator, rng)
-        return x + nx, y + ny
+        if self.oscillator is not None and t.size > 1:
+            nx, ny = two_state_noise(t, self.oscillator, rng)
+            x, y = x + nx, y + ny
+        return self._steered(t, x, y)
+
+    def _steered(self, t: np.ndarray, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        if self.steering == "millisecond":
+            jump = 0.0
+            out = np.empty_like(x)
+            for k in range(x.size):
+                while abs(x[k] - jump) > 0.5e-3:
+                    jump += np.copysign(1e-3, x[k] - jump)
+                out[k] = x[k] - jump
+            return out, y
+        if self.steering == "continuous" and t.size > 1:
+            keep = np.exp(-np.diff(t) / self.steering_time)
+            gain = np.where(np.diff(t) > 0, (1.0 - keep) * self.steering_time / np.maximum(np.diff(t), 1e-9), 1.0)
+            out = np.empty_like(x)
+            out[0] = 0.0
+            for k in range(1, x.size):
+                out[k] = keep[k - 1] * out[k - 1] + gain[k - 1] * (x[k] - x[k - 1])                  # x' = y_free - x / T, exact for a constant y_free
+            return out, y - out / self.steering_time
+        return x, y
 
 
 def two_state_noise(t: np.ndarray, oscillator: Oscillator, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:

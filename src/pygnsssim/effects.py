@@ -60,6 +60,8 @@ class Contribution:
     lost: np.ndarray | None = None
     #: whole or half cycles by which the ambiguity changes at this epoch
     slip: np.ndarray | None = None
+    #: slips that the receiver reports with the loss-of-lock indicator; default: all
+    flag: np.ndarray | None = None
 
 
 class Effect:

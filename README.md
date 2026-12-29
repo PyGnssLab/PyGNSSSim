@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.2, observations and products at the level of precise point positioning. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.3, observations and products at the level of precise point positioning, with noise and multipath like those of real stations. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -47,16 +47,18 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 * GPS, Galileo, BeiDou and the other constellations, code, phase, Doppler and signal strength on several frequencies
 * satellites from broadcast ephemerides or from precise orbits and clocks of a real day
 * receivers at rest or on a path from points, CSV, NMEA, GPX or KML files
-* troposphere (standard atmosphere with Niell, GPT3, VMF3), ionosphere (broadcast model, IONEX maps, second order), relativity, group delays, receiver clock, noise
+* troposphere (standard atmosphere with Niell, GPT3, VMF3, turbulence), ionosphere (broadcast model, IONEX maps, NeQuick G, second order, scintillation), relativity, group delays
+* receivers: signal strength of every signal, noise of the tracking loops, clocks with steering, cycle slips, gaps, smoothing of the code; ready-made profiles
+* multipath: reflections at ground, walls, water, or a random process with the size found at real stations
 * antennas of satellites and receivers, phase wind-up, tides, code and phase biases: precise point positioning with integer ambiguities gives the true position back
-* product files that belong to the observations (SP3, clocks, biases, Earth rotation, navigation messages), exact or with the errors of a product line
+* product files that belong to the observations (SP3, clocks, biases, Earth rotation, attitude, ionosphere maps, navigation messages), exact or with the errors of a product line
 * visible satellites, DOP values, the best time for a session
 * independent random numbers for every effect, receiver, satellite and signal: controlled experiments, repeatable everywhere
 * error budget of observations and positions, closed-loop tests
 * own effects in a few lines, used by their name like the built-in ones
 
 How close is it to reality? The simulated phases of the IGS station ZIMM agree with those that its receiver measured to 7 mm (RMS, ionosphere-free, down to 10°), 3 mm above 40°,
-and every effect that is left out makes the agreement worse ([validation](docs/validation.md)).
+and every effect that is left out makes the agreement worse. Noise and multipath were compared with ten stations and a zero baseline ([validation](docs/validation.md)).
 
 ## Documentation
 
@@ -68,9 +70,9 @@ and every effect that is left out makes the agreement worse ([validation](docs/v
 
 ## Limits of this version
 
-* Noise is white and the signal strength depends on the elevation only. Multipath and cycle slips are not simulated yet.
-* Without a product with quaternions the satellites have their nominal attitude, also in the shadow of the Earth.
-* All satellites of a constellation send the same signals, also those that in reality do not have them (GPS L5 on old satellites, for example).
+* Without a product with quaternions the satellites have their nominal attitude, also in the shadow of the Earth; only for Galileo the published laws are applied there.
+* The tracking loops do not feel the motion of the receiver, and reflections come from planes only.
+* The profile of low-cost receivers was not adjusted to a real one.
 
 Simulated files carry the comment `SIMULATED DATA, NOT MEASURED` in their header. The software writes files; it does not transmit signals.
 

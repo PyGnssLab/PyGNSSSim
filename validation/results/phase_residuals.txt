@@ -1,0 +1,17 @@
+Ionosphere-free phase less clock, ambiguities and troposphere, GPS, 2026-10-12, 6 hours: RMS [mm] by elevation
+              10-15  15-20  20-30  30-45  45-90 degrees
+ZIM200CHE  LEICA GR50, TRM59800.00     NONE
+  real         10.8    8.7    6.9    5.4    3.1   all   6.4   6186
+  simulated    14.5   11.4    7.4    4.4    2.8   all   7.7   6307
+POTS00DEU  JAVAD TRE_3, JAVRINGANT_G5T  NONE
+  real         11.7    9.3    7.9    4.5    2.5   all   6.8   6305
+  simulated    16.7   10.3    7.3    4.5    2.7   all   8.2   6456
+ONSA00SWE  SEPT POLARX5TR, AOAD/M_B        OSOD
+  real         11.0    8.6    4.8    2.4    1.5   all   5.6   6549
+  simulated    16.4   10.1    7.8    4.5    2.7   all   8.2   6595
+WTZS00DEU  SEPT POLARX5TR, LEIAR25.R3      LEIT
+  real         10.9    6.1    4.1    2.9    2.2   all   5.1   6368
+  simulated    15.0   11.1    7.4    4.6    2.7   all   7.8   6405
+HERS00GBR  SEPT POLARX5TR, LEIAR25.R3      NONE
+  real         19.1   11.8    7.2    4.1    2.7   all   8.6   6261
+  simulated    16.3   11.6    7.0    4.5    2.8   all   8.0   6299

@@ -6,6 +6,7 @@ from functools import cached_property
 from pathlib import Path
 
 import numpy as np
+from pygnsslab.orbits.sunmoon import sun_moon_ecef
 
 from . import files
 from .errors import ProductOrbits, biased
@@ -45,7 +46,7 @@ class ProductSet:
         stem, names, out = scenario.name, self.world.satellites, []
         precise = getattr(self.world.orbits, "reference_point", "COM") == "COM"
         for kind in self.config.files:
-            path = folder / f"{stem}.{ {'nav': 'nav', 'sp3': 'sp3', 'clk': 'clk', 'bia': 'bia', 'erp': 'erp'}[kind]}"
+            path = folder / f"{stem}.{ {'att': 'obx', 'ionex': 'inx'}.get(kind, kind)}"
             if kind in ("sp3", "clk", "bia") and not precise:
                 raise ValueError(f"[products]: {kind!r} belongs to precise orbits; broadcast orbits are described by 'nav'")
             if kind == "nav":
@@ -60,4 +61,41 @@ class ProductSet:
                                             self.world.antex))
             elif kind == "erp" and self.world.erp is not None:
                 out.append(files.write_erp(path, self.world.erp))
+            elif kind == "att":
+                out.append(files.write_orbex(path, self._epochs(self.config.clock_interval, self.config.clock_interval), names, self._axes))
+            elif kind == "ionex":
+                out.append(self._ionex(path))
         return out
+
+    def _axes(self, t):
+        """Body axes of all satellites at an epoch, as the simulation uses them."""
+        from ..space.attitude import nominal_axes
+
+        names = self.world.satellites
+        pos, _, vel = self.world.orbits.state(names, t, velocity=True)
+        sun = sun_moon_ecef(t, self.world.erp.at(t)[2] if self.world.erp is not None else 0.0)[0]
+        axes = nominal_axes(self.world, names, pos, vel, np.tile(sun, (len(names), 1)), np.full(len(names), t))
+        if self.world.attitude is not None:
+            given = self.world.attitude.axes(names, t)
+            ok = np.isfinite(given[0]).all(axis=1) & np.isfinite(given[2]).all(axis=1)
+            for mine, other in zip(axes, given, strict=True):
+                mine[ok] = other[ok]
+        return axes
+
+    def _ionex(self, path) -> Path:
+        """Maps of the ionosphere of the simulation every hour, 2.5 by 5 degrees."""
+        from ..effects import create
+        from ..propagation.atmosphere import vertical_content
+
+        scenario = self.world.scenario
+        options = scenario.effect_options(scenario.receivers[0])
+        if "ionosphere" not in options:
+            raise ValueError("[products]: 'ionex' needs the effect 'ionosphere'")
+        effect = create("ionosphere", options["ionosphere"])
+        effect.prepare(self.world, scenario.receivers[0])
+        first, last = scenario.epochs[0].astype("datetime64[h]"), scenario.epochs[-1].astype("datetime64[h]") + np.timedelta64(1, "h")
+        epochs = np.arange(first, last + np.timedelta64(1, "h")).astype("datetime64[ns]")
+        lats, lons = np.arange(87.5, -87.6, -2.5), np.arange(-180.0, 180.1, 5.0)
+        lat, lon = (np.radians(v).ravel() for v in np.meshgrid(lats, lons, indexing="ij"))
+        tec = np.array([vertical_content(effect, t, lat, lon).reshape(lats.size, lons.size) for t in epochs])
+        return files.write_ionex(path, epochs, lats, lons, tec)

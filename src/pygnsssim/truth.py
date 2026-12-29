@@ -36,6 +36,8 @@ class Truth:
     #: cycle slips at the epoch [cycles], and signals that were not received
     slip: np.ndarray | None = None
     lost: np.ndarray | None = None
+    #: slips that the receiver reports
+    flag: np.ndarray | None = None
 
     def table(self, kind: str = "code") -> dict[str, np.ndarray]:
         """Component -> values of ``"code"``, ``"phase"`` or ``"rate"``, all of the same shape."""
@@ -69,7 +71,7 @@ class Truth:
             "receiver_velocity": k.receiver_velocity, "receiver_clock": self.clock, "receiver_clock_rate": self.clock_rate,
             "sat_xyz": k.sat_xyz, "sat_clock": k.sat_clock, "sat_clock_relativistic": k.sat_clock_relativistic,
             "distance": k.distance, "elevation": k.elevation, "azimuth": k.azimuth, "cn0": k.cn0,
-            "ambiguity": self.ambiguity, "slip": self.slip, "lost": self.lost,
+            "ambiguity": self.ambiguity, "slip": self.slip, "lost": self.lost, "flag": self.flag,
         }
         for kind in ("code", "phase", "rate"):
             data.update({f"{kind}/{name}": v for name, v in getattr(self, kind).items()})

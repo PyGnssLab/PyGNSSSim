@@ -8,13 +8,20 @@ How this list is kept:
 * Every entry with a DOI is compared with the records of Crossref by `python docs/check_references.py` (authors, year, title). Documents without a DOI
   were opened at their publisher; the address is given.
 * The year is that of the printed volume. Crossref sometimes has the year of the online publication, one year earlier.
+* Not every paper could be opened in full. Where a formula was not read in the paper itself, it was derived or is quoted by an open document; the last column of
+  [models.md](models.md) names the check that it passes.
 * `tests/test_docs.py` fails if a module cites something that is not listed here.
 
 ## Standards and interface documents
 
+* European Union (2016) European GNSS (Galileo) Open Service: Ionospheric Correction Algorithm for Galileo Single Frequency Users, Issue 1.2, September 2016. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_Ionospheric_Model.pdf>
+* EUSPA (2026) Galileo Satellite Metadata, section 3, attitude law. European Union Agency for the Space Programme, European GNSS Service Centre, read on 29 December 2026. <https://www.gsc-europa.eu/support-to-developers/galileo-satellite-metadata>
 * Galileo OS SIS ICD (2023) European GNSS (Galileo) Open Service Signal-In-Space Interface Control Document, Issue 2.1, November 2023. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_OS_SIS_ICD_v2.1.pdf>
 * Hilla S (2016) The Extended Standard Product 3 Orbit Format (SP3-d). National Geodetic Survey, NOAA. <https://files.igs.org/pub/data/format/sp3d.pdf>
 * IS-GPS-200N (2022) NAVSTAR GPS Space Segment/Navigation User Segment Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-200N.pdf>
+* IS-GPS-705J (2022) NAVSTAR GPS Space Segment/User Segment L5 Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-705J.pdf>
+* ITU-R P.2040 (2021) Effects of building materials and structures on radiowave propagation above about 100 MHz. Recommendation ITU-R P.2040-2, September 2021. <https://www.itu.int/rec/R-REC-P.2040-2-202109-S>
+* ITU-R P.527 (2021) Electrical characteristics of the surface of the Earth. Recommendation ITU-R P.527-6, September 2021. <https://www.itu.int/rec/R-REC-P.527-6-202109-S>
 * Kouba J, Mireault Y (1998) New IGS ERP Format (version 2). IGS Electronic Mail 1943, 10 July 1998. <https://files.igs.org/pub/data/format/erp.txt>
 * Petit G, Luzum B (eds) (2010) IERS Conventions (2010). IERS Technical Note 36, Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main. <https://www.iers.org/iers/en/publications/technicalnotes/tn36>
 * Ray J, Gurtner W (2006) RINEX Extensions to Handle Clock Information, Version 3.00, 14 November 2006. <https://files.igs.org/pub/data/format/rinex_clock300.txt>
@@ -25,31 +32,51 @@ How this list is kept:
 
 ## Books, papers and reports
 
+* Betz JW, Kolodziejski KR (2009a) Generalized Theory of Code Tracking with an Early-Late Discriminator Part I: Lower Bound and Coherent Processing. IEEE Transactions on Aerospace and Electronic Systems 45(4):1538-1556. doi:10.1109/TAES.2009.5310316
+* Betz JW, Kolodziejski KR (2009b) Generalized Theory of Code Tracking with an Early-Late Discriminator Part II: Noncoherent Processing and Numerical Results. IEEE Transactions on Aerospace and Electronic Systems 45(4):1557-1564. doi:10.1109/TAES.2009.5310317
+* Braasch MS (2017) Multipath. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 443-468. doi:10.1007/978-3-319-42928-1_15
 * Brown RG, Hwang PYC (1997) Introduction to Random Signals and Applied Kalman Filtering, 3rd edn. Wiley. Not consulted itself; cited by Wang et al. (2020)
 * Carpenter JR, D'Souza CN (2025) Navigation Filter Best Practices, 2nd edn. NASA. <https://ntrs.nasa.gov/citations/20250002787>
 * Dach R, Schaer S, Arnold D, Brockmann E, Kalarus M, Kobel C, Lasser M, Stebler P, Jäggi A (2026) CODE final product series for the IGS. Astronomical Institute, University of Bern. <https://doi.org/10.48620/97773> (registered with DataCite)
 * Davis JL, Herring TA, Shapiro II, Rogers AEE, Elgered G (1985) Geodesy by radio interferometry: Effects of atmospheric modeling errors on estimates of baseline length. Radio Science 20(6):1593-1607. doi:10.1029/RS020i006p01593
 * de Boor C (1978) A Practical Guide to Splines. Applied Mathematical Sciences 27, Springer. doi:10.1007/978-1-4612-6333-3
+* Eissfeller B, Won JH (2017) Receiver Architecture. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 365-400. doi:10.1007/978-3-319-42928-1_13
 * Gelb A (ed) (1974) Applied Optimal Estimation. MIT Press, Cambridge, Massachusetts. ISBN 978-0-262-57048-0
+* Georgiadou Y, Kleusberg A (1988) On carrier signal multipath effects in relative GPS positioning. manuscripta geodaetica 13(3):172-179. doi:10.1007/BF03655245
 * Griffiths J, Choi K (2012) IGS Classic Products, Status and Towards the Future. 2012 IGS Workshop, 23 July 2012, Opening Plenary Session. <https://geodesy.noaa.gov/web/science_edu/presentations_library/files/griffiths-classic_prods.pdf>
 * Groves PD (2013) Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems, 2nd edn. Artech House, Boston. ISBN 978-1-60807-005-3
 * Harris CR, et al. (2020) Array programming with NumPy. Nature 585:357-362. doi:10.1038/s41586-020-2649-2
-* Hauschild A (2017) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
+* Hauschild A (2017a) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
+* Hauschild A (2017b) Combinations of Observations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 583-604. doi:10.1007/978-3-319-42928-1_20
+* Humphreys TE, Psiaki ML, Hinks JC, O'Hanlon B, Kintner PM (2009) Simulating Ionosphere-Induced Scintillation for Testing GPS Receiver Phase Tracking Loops. IEEE Journal of Selected Topics in Signal Processing 3(4):707-715. doi:10.1109/JSTSP.2009.2024130
+* Humphreys TE, Psiaki ML, Kintner PM (2010) Modeling the Effects of Ionospheric Scintillation on GPS Carrier Phase Tracking. IEEE Transactions on Aerospace and Electronic Systems 46(4):1624-1637. doi:10.1109/TAES.2010.5595583
+* Kaplan ED, Hegarty CJ (eds) (2017) Understanding GPS/GNSS: Principles and Applications, 3rd edn. Artech House. ISBN 978-1-63081-058-0. Not consulted itself; standard source of the noise formulas of the loops
+* Kersten T, Schön S (2017) GPS code phase variations (CPV) for GNSS receiver antennas and their effect on geodetic parameters and ambiguity resolution. Journal of Geodesy 91(6):579-596. doi:10.1007/s00190-016-0984-8
 * Klobuchar JA (1987) Ionospheric Time-Delay Algorithm for Single-Frequency GPS Users. IEEE Transactions on Aerospace and Electronic Systems AES-23(3):325-331. doi:10.1109/TAES.1987.310829
 * Kouba J (2015) A Guide to Using International GNSS Service (IGS) Products. Natural Resources Canada, Ottawa. <https://files.igs.org/pub/resource/pubs/UsingIGSProductsVer21_cor.pdf>
 * Landskron D, Böhm J (2018a) VMF3/GPT3: refined discrete and empirical troposphere mapping functions. Journal of Geodesy 92(4):349-360. doi:10.1007/s00190-017-1066-2
 * Landskron D, Böhm J (2018b) Refined discrete and empirical horizontal gradients in VLBI analysis. Journal of Geodesy 92(12):1387-1399. doi:10.1007/s00190-018-1127-1
 * Loyer S, Banville S, Geng J, Strasser S (2021) Exchanging satellite attitude quaternions for improved GNSS data processing consistency. Advances in Space Research 68(6):2441-2452. doi:10.1016/j.asr.2021.04.049
+* Meurer M, Antreich F (2017) Signals and Modulation. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 91-119. doi:10.1007/978-3-319-42928-1_4
 * Montenbruck O, Schmid R, Mercier F, Steigenberger P, Noll C, Fatkulin R, Kogure S, Ganeshan AS (2015) GNSS satellite geometry and attitude models. Advances in Space Research 56(6):1015-1029. doi:10.1016/j.asr.2015.06.019
 * Niell AE (1996) Global mapping functions for the atmosphere delay at radio wavelengths. Journal of Geophysical Research: Solid Earth 101(B2):3227-3246. doi:10.1029/95JB03048
+* Nievinski FG, Larson KM (2014a) An open source GPS multipath simulator in Matlab/Octave. GPS Solutions 18(3):473-481. doi:10.1007/s10291-014-0370-z
+* Nievinski FG, Larson KM (2014b) Forward modeling of GPS multipath for near-surface reflectometry and positioning applications. GPS Solutions 18(2):309-322. doi:10.1007/s10291-013-0331-y
+* Nilsson T, Haas R (2010) Impact of atmospheric turbulence on geodetic very long baseline interferometry. Journal of Geophysical Research: Solid Earth 115(B3), 2009JB006579. doi:10.1029/2009JB006579
 * O'Neill ME (2014) PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. Harvey Mudd College, HMC-CS-2014-0905. <https://www.pcg-random.org/paper.html>
 * Odijk D (2017) Positioning Model. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 605-638. doi:10.1007/978-3-319-42928-1_21
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
 * Schaer S, Villiger A, Arnold D, Dach R, Prange L, Jäggi A (2021) The CODE ambiguity-fixed clock and phase bias analysis products: generation, properties, and performance. Journal of Geodesy 95:81. doi:10.1007/s00190-021-01521-9
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
+* Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
 * Takasu T (2013) RTKLIB ver. 2.4.2 Manual, April 29, 2013. <https://github.com/tomojitakasu/RTKLIB/blob/master/doc/manual_2.4.2.pdf>
+* Treuhaft RN, Lanyi GE (1986) The Effect of the Dynamic Wet Troposphere on VLBI Measurements. TDA Progress Report 42-84 (October-December 1985), Jet Propulsion Laboratory, 1-17. <https://ipnpr.jpl.nasa.gov/progress_report/42-84/84A.PDF>
+* Treuhaft RN, Lanyi GE (1987) The effect of the dynamic wet troposphere on radio interferometric measurements. Radio Science 22(2):251-265. doi:10.1029/RS022i002p00251
+* Van Dierendonck AJ, Fenton P, Ford T (1992) Theory and Performance of Narrow Correlator Spacing in a GPS Receiver. Navigation 39(3):265-283. doi:10.1002/j.2161-4296.1992.tb02276.x
 * Wang T, Yao Z, Lu M (2020) Mesh topology based clock synchronization technique for pseudolite systems. NAVIGATION 67(3):619-632. doi:10.1002/navi.383
 * Wanninger L (2012) Carrier-phase inter-frequency biases of GLONASS receivers. Journal of Geodesy 86(2):139-148. doi:10.1007/s00190-011-0502-y
+* Wanninger L, Beer S (2015) BeiDou satellite-induced code pseudorange variations: diagnosis and therapy. GPS Solutions 19(4):639-648. doi:10.1007/s10291-014-0423-3
+* Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303
 * Zucca C, Tavella P (2005) The clock model and its relationship with the Allan and related variances. IEEE Transactions on Ultrasonics, Ferroelectrics and Frequency Control 52(2):289-296. doi:10.1109/TUFFC.2005.1406554
 

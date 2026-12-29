@@ -4,9 +4,10 @@ Every effect on the signal is computed and stored apart, see ``docs/models.md`` 
 behind each of them, and ``docs/conventions.md`` for the signs.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .engine import Simulation, simulate
 from .scenario.config import Receiver, Scenario, Space
+from .world import World
 
-__all__ = ["Receiver", "Scenario", "Simulation", "Space", "__version__", "simulate"]
+__all__ = ["Receiver", "Scenario", "Simulation", "Space", "World", "__version__", "simulate"]

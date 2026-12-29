@@ -115,6 +115,11 @@ class World:
             return io.CombinedAntex(io.read_antex(paths[0]), io.read_antex(paths[1]))
         return io.read_antex(paths[0])
 
+    def satellite_type(self, sat: str) -> str:
+        """Type of a satellite in the antenna file, empty if it is unknown."""
+        antenna = self.antex.satellite(sat, self.scenario.epochs[0])
+        return antenna.type.strip() if antenna is not None else ""
+
     def _optional(self, name: str, download, read):
         value = getattr(self.scenario.space, name)
         return None if value in ("none", "", None) else read(*self._files(value, download))
@@ -167,6 +172,14 @@ class World:
                                        np.concatenate([first.tec, other.tec[keep]]), None, first.height, first.base_radius)
             self._ionex = first
         return self._ionex
+
+    def nequick(self):
+        """The model NeQuick G with the official data files, which are downloaded once."""
+        if "_nequick" not in self.__dict__:
+            from .propagation.nequick import load
+
+            self._nequick = load(self.downloader)
+        return self._nequick
 
     def troposphere(self, name):
         """A troposphere model by its name in pygnsslab, or an object that is one already."""

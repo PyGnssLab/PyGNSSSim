@@ -1,49 +1,62 @@
-"""Signal strength against the elevation at two real stations: the source of the defaults of the effect ``signal-strength``.
+"""Signal strength of all signals at ten real stations: the source of the numbers in ``signals/catalog.py``.
 
-    python validation/signal_strength.py
+    python validation/signal_strength.py            # downloads one day of ten stations (BKG)
 
-ZIMM and ZIM2 (Zimmerwald, Trimble NetR9), 2024-04-09, 00:00-02:00, from the test data.  A line in sin(elevation) is adjusted to the
-medians of bins of ten degrees.
+For every signal the medians in bins of the elevation are computed at every station; the curve a + b sin(E) + c sin(E)^2 is fitted to the median of
+the stations.
 """
 
-from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from pygnsslab import io
-from pygnsslab.coords import azimuth_elevation
-from pygnsslab.orbits.broadcast import BroadcastEphemeris
+from station_data import DAY, STATIONS, load
 
-DATA = Path(__file__).parents[1] / "tests" / "data"
+EDGES = np.radians([5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90])
+MIDDLE = np.degrees(0.5 * (EDGES[1:] + EDGES[:-1]))
+
+
+def one(station: str):
+    obs, elevation = load(station)
+    out = {}
+    for s in "GREC":
+        if s not in obs.systems:
+            continue
+        o = obs.systems[s]
+        for code in o.codes:
+            if code[0] != "S":
+                continue
+            v = o.values[:, o.codes.index(code)]
+            ok = np.isfinite(v) & (v > 10)
+            line = []
+            for a, b in zip(EDGES[:-1], EDGES[1:], strict=True):
+                m = ok & (elevation[s] >= a) & (elevation[s] < b)
+                line.append(np.median(v[m]) if m.sum() > 60 else np.nan)
+            out[s + code[1:]] = line
+    return station, obs.header.receiver_type.strip(), obs.header.antenna_type.strip(), out
 
 
 def main() -> None:
-    orbits = BroadcastEphemeris(io.read_rinex_nav(DATA / "BRDC00IGS_R_20241000000_02H_MN.rnx.gz"))
-    for name in ("ZIMM00CHE_R_20241000000_03H_30S_MO.rnx.gz", "ZIM200CHE_R_20241000000_03H_30S_GO.rnx.gz"):
-        obs = io.read_rinex_obs(DATA / name)
-        g = obs.systems["G"]
-        elevation = np.full(len(g), np.nan)
-        for k, t in enumerate(obs.epochs):
-            rows = np.flatnonzero(g.epoch_idx == k)
-            xyz, _ = orbits.state([str(g.sats[i]) for i in g.sat_idx[rows]], t, -0.075)
-            elevation[rows] = azimuth_elevation(np.array(obs.header.approx_position), xyz)[1]
-        print(f"{name[:4]}  {obs.header.receiver_type}, {obs.header.antenna_type}")
-        for code in ("S1C", "S2W", "S2X", "S5X"):
-            if code not in g.codes:
-                continue
-            value = g.values[:, g.codes.index(code)]
-            ok = np.isfinite(value) & np.isfinite(elevation)
-            deg = np.degrees(elevation[ok])
-            middle, median = [], []
-            for a in range(0, 90, 10):
-                inside = (deg >= a) & (deg < a + 10)
-                if inside.sum() > 20:
-                    middle.append(np.median(deg[inside]))
-                    median.append(np.median(value[ok][inside]))
-            x = np.sin(np.radians(middle))
-            slope, level = np.polyfit(x, median, 1)
-            rms = np.sqrt(np.mean((np.polyval([slope, level], x) - median) ** 2))
-            print(f"  {code}: horizon {level:5.1f}, zenith {level + slope:5.1f} dB-Hz, deviation of the line {rms:.1f} dB;  medians "
-                  + " ".join(f"{m:.0f}°:{v:.1f}" for m, v in zip(middle, median, strict=True)))
+    with ProcessPoolExecutor(4) as pool:
+        results = list(pool.map(one, STATIONS))
+    print(f"Median C/N0 [dB-Hz] in bins of the elevation, {DAY}")
+    for station, receiver, antenna, _ in results:
+        print(f"  {station}  {receiver:20s} {antenna}")
+    print("signal  n  " + " ".join(f"{m:5.0f}°" for m in MIDDLE) + "    spread      5°   zenith    a      b      c   (a + b sin E + c sin^2 E)")
+    names = sorted({k for r in results for k in r[3]})
+    x = np.sin(np.radians(MIDDLE))
+    for name in names:
+        table = np.array([r[3][name] for r in results if name in r[3]])
+        if len(table) < 2:
+            continue
+        m = np.nanmedian(table, axis=0)
+        ok = np.isfinite(m)
+        if ok.sum() < 7:
+            continue
+        c, b, a = np.polyfit(x[ok], m[ok], 2)
+        low = np.sin(np.radians(5))
+        spread = np.nanmedian(np.nanstd(table - np.nanmean(table, axis=0), axis=0))
+        ends = a + b * low + c * low**2, a + b + c
+        print(f"{name:5s} {len(table):3d}  " + " ".join(f"{v:6.1f}" for v in m) + f"   {spread:5.1f}   {ends[0]:6.1f} {ends[1]:6.1f}  {a:6.1f} {b:6.1f} {c:6.1f}")
 
 
 if __name__ == "__main__":

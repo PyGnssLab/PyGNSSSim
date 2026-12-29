@@ -11,22 +11,32 @@ Which model stands behind which effect, where it is implemented, and how it was 
 | `group-delay` | TGD, BGD, ISC of the broadcast message | IS-GPS-200N, 20.3.3.3.3.2 and 30.3.3.3.1.1; Galileo OS SIS ICD | `space/delays.py`, pygnsslab | positions with single frequencies, 0.1 mm |
 | `shapiro` | delay in the gravity field of the Earth | Petit and Luzum (2010), eq. 11.17 | `propagation/relativity.py` | closed form at the zenith; positions with and without it |
 | `troposphere` | `niell`: Saastamoinen zenith delays, Niell mapping; `gpt3`, `vmf3` | Saastamoinen (1972); Davis et al. (1985); Niell (1996); Landskron and Böhm (2018a, b) | `propagation/atmosphere.py`, pygnsslab | closure; RTKLIB |
-| `ionosphere` | `klobuchar`: broadcast model; `ionex`: maps with a single layer | Klobuchar (1987); IS-GPS-200N, figure 20-4; Schaer et al. (1998) | `propagation/atmosphere.py`, pygnsslab | single-layer formula in the test; RTKLIB |
+| `ionosphere` | `klobuchar`: broadcast model; `ionex`: maps with a single layer; `nequick`: NeQuick G, electron density in three dimensions | Klobuchar (1987); IS-GPS-200N, figure 20-4; Schaer et al. (1998); European Union (2016) | `propagation/atmosphere.py`, `propagation/nequick.py`, pygnsslab | single-layer formula in the test; RTKLIB; NeQuick G: all 108 verification values of the official document, 0.02 TECU RMS |
 | `ionosphere-second-order` | $2s/f^3$ on the code, $-s/f^3$ on the phase, from IONEX maps and IGRF-14 | Petit and Luzum (2010), 9.4.1 | `propagation/atmosphere.py`, pygnsslab | estimate with a dipole field |
 | `satellite-antenna`, `receiver-antenna` | phase centre offsets and variations from ANTEX | Rothacher and Schmid (2010); Schmid et al. (2016); Kouba (2015) | `antenna/phase_center.py`, pygnsslab (file) | distance between the shifted points; real station; RTKLIB |
-| attitude of the satellites | nominal yaw steering, or quaternions of a product | Montenbruck et al. (2015); Loyer et al. (2021) | `space/attitude.py`, pygnsslab | real station |
+| `turbulence` | frozen Kolmogorov turbulence of the wet refractivity, sum of plane waves; one pattern for all receivers | Treuhaft and Lanyi (1986, 1987); Schön and Brunner (2008); Nilsson and Haas (2010) | `propagation/turbulence.py` | structure function of the paper by numerical integration; daily scatter of 1.67 cm |
+| `scintillation` | Rice fading with a Butterworth spectrum of second order; slips from the error rate of differential detection | Humphreys et al. (2009, 2010) | `propagation/scintillation.py` | S4 and correlation time of the simulation; error rate by Monte Carlo |
+| attitude of the satellites | nominal yaw steering; Galileo: the published laws near noon and midnight; or quaternions of a product | Montenbruck et al. (2015); EUSPA (2026); Loyer et al. (2021) | `space/attitude.py`, pygnsslab | real station; quaternions of CODE (`validation/galileo_attitude.py`) |
 | `phase-windup` | effective dipoles | Wu et al. (1993) | `antenna/windup.py` | turned antennas; pygnsslab; real station; RTKLIB |
 | `solid-earth-tide`, `pole-tide`, `ocean-loading` | IERS Conventions; 11 main tides from BLQ files | Petit and Luzum (2010), 7.1.1, 7.1.4, 7.1.2 | `site/tides.py`, pygnsslab | real station; RTKLIB |
+| `antenna-deviation` | random smooth patterns of code and phase, or tables | sizes: Kersten and Schön (2017); Wanninger et al. (2017) | `antenna/phase_center.py` | |
 | `own-displacement` | table of the user | | `site/tides.py` | position of the antenna |
 | `satellite-bias` | observable-specific biases of code and phase | Schaer (2018); Schaer et al. (2021) | `space/biases.py`, pygnsslab (file) | integer ambiguities in PPP |
+| `beidou2-code-variation` | table of the code error of BeiDou-2 by elevation | Wanninger and Beer (2015) | `space/biases.py`, pygnsslab (table) | |
 | `system-time-offset` | GGTO and the like from the navigation file | Romero (2020), table A5 | `space/biases.py` | sign against the definition |
-| `receiver-bias` | constants for every signal and constellation; GLONASS linear in the channel | Hauschild (2017); Wanninger (2012) | `receiver/biases.py` | |
+| `receiver-bias` | constants for every signal and constellation; GLONASS linear in the channel | Hauschild (2017a); Wanninger (2012) | `receiver/biases.py` | |
 | simulated satellite clocks | two-state model with noise levels fitted to real clocks | Zucca and Tavella (2005); products: Dach et al. (2026) | `space/clocks.py` | Allan deviation of the simulation; `validation/satellite_clocks.py` |
 | errors of products | Gauss-Markov processes with the accuracies of the IGS | Griffiths and Choi (2012) | `products/errors.py` | statistics |
-| product files | SP3-d, RINEX clock 3.00, SINEX-BIAS, IGS ERP, RINEX navigation 3.05 | Hilla (2016); Ray and Gurtner (2006); Schaer (2018); Kouba and Mireault (1998); Romero (2020) | `products/files.py` | read back; RTKLIB |
+| product files | SP3-d, RINEX clock 3.00, SINEX-BIAS, IGS ERP, RINEX navigation 3.05, ORBEX, IONEX | Hilla (2016); Ray and Gurtner (2006); Schaer (2018); Kouba and Mireault (1998); Romero (2020); Loyer et al. (2021); Schaer et al. (1998) | `products/files.py` | read back; RTKLIB |
 | visibility and DOP | $(A^TA)^{-1}$ | Odijk (2017) | `analysis/sky.py` | closed form |
-| `receiver-clock` | two-state model: white noise and random walk of the frequency | Zucca and Tavella (2005); Carpenter and D'Souza (2025), 6.3.1; levels: Wang et al. (2020) | `receiver/clock.py` | Allan deviation and covariance against theory |
-| `signal-strength` | linear in the sine of the elevation | own fit to two stations: `validation/signal_strength.py` | `receiver/strength.py` | |
+| `receiver-clock` | two-state model: white noise and random walk of the frequency; jumps of a millisecond or continuous steering | Zucca and Tavella (2005); Carpenter and D'Souza (2025), 6.3.1; levels: Wang et al. (2020) | `receiver/clock.py` | Allan deviation and covariance against theory |
+| signals | spectra and correlation functions of BPSK, BOC, MBOC, AltBOC; which satellite sends what | Meurer and Antreich (2017); IS-GPS-200N; IS-GPS-705J; Galileo OS SIS ICD | `signals/` | closed forms |
+| `signal-strength` | `simple`: linear in the sine of the elevation; `geodetic`: a curve for every signal | own measurement at ten stations: `validation/signal_strength.py` | `receiver/strength.py`, `signals/catalog.py` | |
+| `tracking-noise` | noise of delay, phase and frequency lock loops, corrected for every signal with a measured factor and slope | Betz and Kolodziejski (2009a, b); Van Dierendonck et al. (1992); Kaplan and Hegarty (2017); Eissfeller and Won (2017) | `receiver/tracking.py`, `signals/modulation.py` | formula for the C/A code; zero baseline of real receivers |
+| `multipath` | reflection at planes: Fresnel coefficients, turnstile antenna, early-late discriminator | Georgiadou and Kleusberg (1988); Braasch (2017); Nievinski and Larson (2014a, b); ITU-R P.527; ITU-R P.2040 | `environment/multipath.py`, `environment/surfaces.py` | fields computed as vectors; closed forms of phase error and code envelope; antenna height from the signal strength |
+| `multipath-random` | Gauss-Markov process, larger at low elevations | own measurement | `environment/multipath.py` | ten real stations |
+| `horizon`, `cycle-slips`, `data-gaps`, `channels` | tables and random events | | `environment/horizon.py`, `receiver/tracking.py` | counts in the tests |
+| smoothing of the code with the phase | recursive filter | Hauschild (2017b) | `engine.py` | variance of the filter |
 | `noise` | $\sigma^2 = a^2 + b^2/\sin^2 E$, white | Takasu (2013), RTKLIB `varerr` | `receiver/noise.py` | standard deviation and correlation |
 | motion of the receiver | cubic spline through points | de Boor (1978); Groves (2013) | `motion/trajectory.py` | SciPy; numerical derivative |
 | random numbers | PCG64, named streams; Gauss-Markov processes | O'Neill (2014); Harris et al. (2020); Gelb (1974) | `randomness.py` | statistics in the tests |
@@ -35,7 +45,11 @@ Which model stands behind which effect, where it is implemented, and how it was 
 
 * **Oscillators.** The noise levels of the quartz oscillators are quoted from a paper that takes them from a textbook which was not consulted itself. They set the size of the
   receiver clock error only, which positioning programs estimate at every epoch.
-* **Noise.** The numbers are the default weights of RTKLIB, not measured noise. A noise model that follows from the signal strength is planned for version 0.3.
+* **Noise.** The numbers of the effect `noise` (levels "basic" and "geodetic") are the default weights of RTKLIB, not measured noise. The level "realistic" has `tracking-noise`
+  instead, which was adjusted to real receivers.
 * **Receiver biases.** Standard deviations of 1 m (code) and 5 m (between constellations). Programs estimate or cancel them, their size does not matter.
 * **Errors of products.** The sizes are those of the IGS, the time in which they change (6 h for orbits, 1 h for clocks) is a choice.
-* **Signal strength.** L1 C/A of two receivers of one make. Other signals can be 5 to 10 dB weaker, see `validation/results/signal_strength.txt`.
+* **Signal strength.** The model `simple` is about right for L1 C/A. The model `geodetic` has a curve for every signal; the makes of receivers differ by some dB around it.
+* **Shielding of the antenna.** 10 dB against left-handed waves and waves from below in `multipath` is a choice, not a measured value of an antenna.
+* **Low-cost receivers.** The profile `low-cost` was not adjusted to a real receiver. Its numbers lie between those of a geodetic receiver and a telephone.
+* **Turbulence.** The constant is the average of several years at Goldstone, California: a daily scatter of 1.67 ± 0.73 cm of the zenith delay (Treuhaft and Lanyi, 1986).

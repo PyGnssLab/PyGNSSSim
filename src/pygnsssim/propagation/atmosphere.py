@@ -8,7 +8,7 @@ Troposphere
 
 Ionosphere, first order
     The group delay 40.3 TEC / f^2 is added to the code and subtracted from the phase.  ``klobuchar``: the broadcast model;
-    ``ionex``: maps of the vertical electron content.
+    ``ionex``: maps of the vertical electron content; ``nequick``: electron density in three dimensions, see :mod:`pygnsssim.propagation.nequick`.
 
 Ionosphere, second order
     The magnetic field of the Earth adds a term with 1 / f^3, some millimetres to centimetres.  It does not vanish in the ionosphere-free
@@ -27,6 +27,9 @@ Full entries: ``docs/references.md``.
 from __future__ import annotations
 
 import numpy as np
+from pygnsslab import gtime
+from pygnsslab.constants import K_IONO
+from pygnsslab.coords import ecef_to_geodetic, geodetic_to_ecef
 from pygnsslab.models.ionosphere import SecondOrderIonosphere, klobuchar
 from pygnsslab.models.troposphere import NiellModel, model_delay
 
@@ -59,18 +62,28 @@ class Troposphere(Effect):
 
 @register("ionosphere")
 class Ionosphere(Effect):
-    """First-order ionospheric delay from a map or from the broadcast model."""
+    """First-order ionospheric delay: ``model`` "klobuchar", "ionex" or "nequick", multiplied by ``scale``.
 
-    def __init__(self, model="klobuchar", scale: float = 1.0):
-        self.model, self.scale = model, float(scale)
+    ``coefficients``: the three coefficients of NeQuick G; default: those of the navigation file.
+    """
+
+    def __init__(self, model="klobuchar", scale: float = 1.0, coefficients: list | None = None):
+        self.model, self.scale, self.coefficients = model, float(scale), coefficients
 
     def prepare(self, world, receiver) -> None:
         if self.model == "klobuchar":
             self._coefficients = world.klobuchar()
         elif self.model == "ionex":
             self._maps = world.ionex()
+        elif self.model == "nequick":
+            self._nequick = world.nequick()
+            if self.coefficients is None:
+                known = world.nav.header.iono.get("GAL")
+                if known is None:
+                    raise ValueError("ionosphere: the navigation file has no coefficients of NeQuick G; give them with 'coefficients'")
+                self.coefficients = list(known[:3])
         elif not hasattr(self.model, "delay"):
-            raise ValueError(f"unknown ionosphere {self.model!r}: 'klobuchar', 'ionex' or an object with delay")
+            raise ValueError(f"unknown ionosphere {self.model!r}: 'klobuchar', 'ionex', 'nequick' or an object with delay")
 
     def _delay(self, t, lat, lon, azimuth, elevation, f):
         if self.model == "klobuchar":
@@ -79,16 +92,42 @@ class Ionosphere(Effect):
             return self._maps.slant_delay(t, lat, lon, azimuth, elevation, f)
         return self.model.delay(t, lat, lon, azimuth, elevation, f)
 
+    def content(self, t, receiver: np.ndarray, satellite: np.ndarray) -> np.ndarray:
+        """Slant electron content [TECU] of NeQuick G between Earth-fixed positions (n, 3) [m] at the GPS time ``t``."""
+        utc = gtime.gpst_to_utc(t)
+        month = int(gtime.calendar(utc)[1])
+        hours = float(gtime.seconds_of_day(utc)) / 3600.0
+        a, b = (np.column_stack([np.degrees(v[0]), np.degrees(v[1]), v[2]]) for v in (ecef_to_geodetic(receiver), ecef_to_geodetic(satellite)))
+        return self._nequick.stec(month, hours, self._nequick.ionisation(self.coefficients, a[:, 0], a[:, 1]), a, b)
+
     def __call__(self, links, random) -> Contribution:
         lat, lon, _ = links.geodetic
         reference = 1575.42e6
         out = np.empty(len(links))
+        if self.model == "nequick":
+            for k, rows in enumerate(links.rows_of_epoch):
+                if rows.start < rows.stop:
+                    tec = self.content(links.time_of(k), np.repeat(links.receiver_xyz[k: k + 1], rows.stop - rows.start, axis=0), links.sat_xyz[rows])
+                    out[rows] = K_IONO * tec * 1e16 / reference**2
         for k, rows in enumerate(links.rows_of_epoch):
-            if rows.start < rows.stop:
+            if rows.start < rows.stop and self.model != "nequick":
                 out[rows] = self._delay(links.time_of(k), float(lat[k]), float(lon[k]), links.azimuth[rows], links.elevation[rows], reference)
         links.notes["ionosphere-l1"] = self.scale * out
         delay = self.scale * out[:, None] * (reference / links.frequency) ** 2
         return Contribution(code=delay, phase=-delay)
+
+
+def vertical_content(effect: Ionosphere, t, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """Vertical electron content [TECU] of the model of an ionosphere effect at latitudes and longitudes [rad]."""
+    if effect.model == "nequick":
+        low, high = (geodetic_to_ecef(lat, lon, np.full(lat.size, h)) for h in (0.0, 2.02e7))
+        return effect.scale * effect.content(t, low, high)
+    f = 1575.42e6
+    if effect.model == "ionex":
+        return effect.scale * effect._maps.vtec(t, lat, lon)
+    up = np.array([np.pi / 2.0])
+    delay = np.array([float(np.ravel(effect._delay(t, float(a), float(b), np.zeros(1), up, f))[0]) for a, b in zip(lat, lon, strict=True)])
+    return effect.scale * delay * f**2 / (K_IONO * 1e16)
 
 
 @register("ionosphere-second-order")
