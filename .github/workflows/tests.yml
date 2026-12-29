@@ -21,7 +21,8 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]" scipy
       - name: Install an independent propagator
-        run: pip install --only-binary :all: brahe || true
+        run: "pip install --only-binary=:all: brahe"
+        continue-on-error: true
       - name: Style
         run: ruff check src tests docs validation
       - name: Test
