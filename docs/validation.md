@@ -64,6 +64,21 @@ is done with a simulation of the level "realistic" in the place of the real data
 ZIM2 and POTS served to choose the size of the random phase multipath, the other three are the test. The simulation is within the range of the real stations; between 10 and 15° it is worse than four
 of the five.
 
+### Telephones
+
+`validation/smartphones.py` measures the observations of four telephones under the open sky (Grenier et al., 2023: Google Pixel 7, OnePlus Nord 2, Samsung A52, Xiaomi 11T, 45 to 90 minutes each) and
+applies the same statistics to a simulation with the profile "smartphone". Some numbers for L1 and E1:
+
+| | telephones | simulation |
+|---|---|---|
+| strength at 5-15°, 30-50°, 50-90° [dB-Hz] | 26 to 40, 35 to 50, 33 to 46 | 32, 40, 37 |
+| fluctuation of the strength within ten minutes [dB] | 1.6 to 2.5 | 2.1 |
+| error of the code at 40-44 dB-Hz, 28-32 dB-Hz [m] | 2.1 to 3.3, 6.7 to 12.9 (A52: 11.9, 57) | 2.5, 10.5 |
+| correlation of the code after 1, 10, 30 s | 0.80 to 0.94, 0.06 to 0.36, -0.07 to 0.00 | 0.96, 0.25, -0.07 |
+| change of the phase in a second at 40-44 dB-Hz [mm] | 2.6 to 3.3 | 2.8 |
+| share of time with a phase | 87 to 98 % (A52: none) | 94 % |
+| slips and resets reported per hour | 33 to 519 | 150 |
+
 ### Attitude of Galileo
 
 The simulated yaw angle near noon and midnight was compared with the quaternions of CODE on five days on which the Sun was close to an orbital plane
@@ -89,6 +104,21 @@ satellites go on to the side to which they began to turn, as the published law s
 
 The point positioning of pygnsslab does not correct the Shapiro delay; with it 5 mm remain in height, as the error budget predicts.
 
+## Errors and their covariance
+
+Does a program state the right standard deviations? `validation/covariance.py` simulates static baselines 60 times each, computes them with pygnsslab, and compares the errors with the covariances. The mean of
+$e^T Q^{-1} e$ must be 3 (95 % between 2.41 and 3.65):
+
+| baseline, session | white noise, as the program assumes | realistic noise, multipath, turbulence |
+|---|---|---|
+| 200 m, 10 min | 2.67 | 1.09 |
+| 200 m, 40 min | 3.10 | 1.11 |
+| 9 km, 10 min | 3.06 | 7.25 |
+| 9 km, 40 min | 3.12 | 12.7 |
+
+With the noise that the program assumes, errors and covariances agree: neither the simulation nor the program has a hidden error. With realistic errors the program is too cautious over 200 m (errors 0.6 times the stated ones)
+and too optimistic over 9 km (1.6 and 2.1 times), because the turbulence of the air changes slowly and longer sessions do not average it out as the program believes.
+
 ## Independent programs
 
 RTKLIB 2.4.3 reads the simulated RINEX files and the broadcast ephemerides (`tests/test_external.py`). It shares no code with this project.
@@ -112,4 +142,4 @@ most types; those of GPS IIR within a factor of two, because these clocks do not
 
 ## Not validated yet
 
-The size of the errors of low-cost receivers, the frequency of cycle slips, and scintillation against real observations.
+The size of the errors of low-cost receivers (between geodetic receivers and telephones), the frequency of cycle slips, and scintillation against real observations.

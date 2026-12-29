@@ -155,7 +155,8 @@ def test_profiles(baseline, name):
 
     baseline["space"]["antex"] = ZIMM["space"]["antex"]
     r = ps.simulate(baseline).first
-    assert {"tracking-noise", "multipath-random", "turbulence"} <= set(r.truth.code)
+    own = {"phone-tracking"} if name == "smartphone" else {"tracking-noise", "multipath-random"}
+    assert own | {"turbulence"} <= set(r.truth.code)
     if name == "low-cost":
         assert r.truth.code["multipath-random"].std() > 0.8
     baseline["receiver"][0]["profile"] = "wrong"

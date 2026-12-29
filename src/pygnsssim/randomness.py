@@ -78,3 +78,29 @@ def correlated_noise(rng: np.random.Generator, seconds: np.ndarray, sigma: float
     for k in range(1, t.size):
         out[k] = keep[k - 1] * out[k - 1] + drive[k - 1] * w[k]
     return sigma * out
+
+
+def smooth_noise(rng: np.random.Generator, seconds: np.ndarray, time: float, number: int = 1) -> np.ndarray:
+    """``number`` independent smooth random processes (n, number) with the standard deviation one and the covariance ``(1 + x) exp(-x)``, ``x = |dt| / time``.
+
+    It is white noise after two equal filters of the first order; in contrast to :func:`correlated_noise` it has a derivative.  The state is the value and its
+    derivative, with the exact transition for any interval (Gelb, 1974).
+    """
+    t, b = np.asarray(seconds, dtype=float), 1.0 / time
+    w = rng.normal(size=(t.size, 2, number))
+    if t.size == 0:
+        return w[:, 0]
+    stationary = np.diag([1.0, b**2])
+    state = np.sqrt(stationary) @ w[0]
+    out = np.empty((t.size, number))
+    out[0], last = state[0], None
+    for k in range(1, t.size):
+        dt = t[k] - t[k - 1]
+        if dt != last:
+            step = np.exp(-b * dt) * np.array([[1.0 + b * dt, dt], [-(b**2) * dt, 1.0 - b * dt]])
+            rest = stationary - step @ stationary @ step.T
+            values, vectors = np.linalg.eigh(0.5 * (rest + rest.T))
+            noise, last = vectors * np.sqrt(np.maximum(values, 0.0)), dt
+        state = step @ state + noise @ w[k]
+        out[k] = state[0]
+    return out

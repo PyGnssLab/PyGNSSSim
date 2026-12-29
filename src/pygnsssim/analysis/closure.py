@@ -60,6 +60,12 @@ def _difference(xyz, truth_xyz) -> np.ndarray:
     return out
 
 
+def _at(solution, data, truth: np.ndarray) -> np.ndarray:
+    """The rows of ``truth`` (one per epoch of the receiver) at the epochs of a solution, which may have fewer."""
+    epochs = data.truth.links.epochs
+    return truth[np.minimum(np.searchsorted(epochs, solution.epochs), epochs.size - 1)]
+
+
 def _marker(data) -> np.ndarray:
     """True positions of the marker by epoch (the truth refers to the antenna)."""
     from ..engine import _offset
@@ -88,7 +94,7 @@ def close_spp(simulation: Simulation, receiver: str | None = None, troposphere=N
     world = simulation.world
     nav = world.nav if simulation.scenario.space.nav else None
     s = spp(data.observations, world.orbits, nav=nav, config=config)
-    return Closure("SPP", data.config.name, _difference(s.xyz, data.truth.links.receiver_xyz), solution=s)
+    return Closure("SPP", data.config.name, _difference(s.xyz, _at(s, data, data.truth.links.receiver_xyz)), solution=s)
 
 
 def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=None, **settings) -> Closure:
@@ -104,7 +110,7 @@ def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=N
     name = "PPP-AR" if settings.get("ambiguity_resolution") else "PPP"
     s = ppp(data.observations, products.orbits, antex=world.antex, bias=products.bias, erp=world.erp, attitude=world.attitude, gpt=troposphere,
             config=PPPConfig(**settings))
-    truth = _tide_free_marker(data)
+    truth = _at(s, data, _tide_free_marker(data))
     static = settings.get("mode", "static") == "static"
     final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if static and s.final_xyz is not None else None
     fixed = s.extra.get("fixed")
@@ -112,13 +118,13 @@ def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=N
 
 
 def close_rtk(simulation: Simulation, rover: str, base: str, **settings) -> Closure:
-    """Baseline between two receivers with integer ambiguities."""
+    """Baseline between two receivers with integer ambiguities.  The program reduces the tides, so receivers at rest are compared with their markers."""
     from pygnsslab.positioning.relative import RelativeConfig, relative
 
     r, b = simulation[rover], simulation[base]
     settings.setdefault("systems", simulation.scenario.space.systems)
-    s = relative(r.observations, b.observations, simulation.world.orbits, _marker(b)[0], config=RelativeConfig(**settings))
-    truth = _marker(r)
+    s = relative(r.observations, b.observations, simulation.world.orbits, _tide_free_marker(b)[0], config=RelativeConfig(**settings))
+    truth = _at(s, r, _tide_free_marker(r))
     final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if getattr(s, "final_xyz", None) is not None else None
     fixed = s.extra.get("fixed") if hasattr(s, "extra") else None
     return Closure("RTK", rover, _difference(s.xyz, truth), final, float(np.mean(fixed)) if fixed is not None else None, s)
@@ -201,7 +207,7 @@ def close_network(simulation: Simulation, rover: str, master: str, auxiliaries: 
     from pygnsslab.positioning.relative import relative
 
     data, systems, orbits = simulation[rover], simulation.scenario.space.systems, simulation.world.orbits
-    coordinates = {n[:4].upper(): _marker(simulation[n])[0] for n in (master, *auxiliaries)}
+    coordinates = {n[:4].upper(): _tide_free_marker(simulation[n])[0] for n in (master, *auxiliaries)}
     m = simulation[master].observations
     net = network_corrections(m, {n: simulation[n].observations for n in auxiliaries}, coordinates, orbits, config=NetworkConfig(systems=systems))
     # a point some metres from the rover, as a rover would report its position from code observations
@@ -209,4 +215,4 @@ def close_network(simulation: Simulation, rover: str, master: str, auxiliaries: 
     base = virtual_station(m, net, place, orbits, method=method)
     s = relative(data.observations, base, orbits, place, config=rover_config(systems))
     fixed = s.extra.get("fixed")
-    return Closure("network RTK", rover, _difference(s.xyz, _marker(data)), None, float(np.mean(fixed)) if fixed is not None else None, s)
+    return Closure("network RTK", rover, _difference(s.xyz, _at(s, data, _tide_free_marker(data))), None, float(np.mean(fixed)) if fixed is not None else None, s)
