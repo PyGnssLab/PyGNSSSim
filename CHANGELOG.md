@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.8.0 (2026-12-29)
+
+Integrity.
+
+- `faults`: clocks, orbits, codes, divergence, silence, wrong and unhealthy ephemerides, at given times or at random.
+- `interference` and `spoofing` at the level of observations.
+- `experiments.monitor`: detection and exclusion of faults, protection levels of advanced RAIM.
+- Files with the pages of the Galileo High Accuracy Service (`has`) and with SBAS messages (`sbas`).
+- Data sets and truth files mark hidden, faulty, false and disturbed signals.
+- NMEA files write a leap second as 23:59:60. The spectrum of BOC signals was wrong exactly at multiples of the subcarrier frequency (single points).
+- Validation of the integrity monitor, the corrections, and changes of week, year and leap seconds.
+
 ## 0.7.0 (2026-12-29)
 
 Cities and reflections.

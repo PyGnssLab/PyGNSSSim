@@ -74,7 +74,7 @@ class Truth:
             "sat_xyz": k.sat_xyz, "sat_clock": k.sat_clock, "sat_clock_relativistic": k.sat_clock_relativistic,
             "distance": k.distance, "elevation": k.elevation, "azimuth": k.azimuth, "cn0": k.cn0,
             "ambiguity": self.ambiguity, "slip": self.slip, "lost": self.lost, "flag": self.flag, "phase_lost": self.phase_lost,
-            "nlos": k.notes.get("nlos"),
+            **{name.replace("-", "_"): k.notes.get(name) for name in ("nlos", "fault", "spoofed", "jam-to-noise", "reflector-height")},
         }
         for kind in ("code", "phase", "rate"):
             data.update({f"{kind}/{name}": v for name, v in getattr(self, kind).items()})

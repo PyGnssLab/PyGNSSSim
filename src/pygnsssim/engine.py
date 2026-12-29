@@ -147,6 +147,14 @@ class Simulation:
         if "ssr" in kinds:
             corrections = stream.Corrections(self, self.scenario.products.ssr_interval)
             out.append(stream.write_rtcm(folder / f"{self.scenario.name}_ssr.rtcm3", self, corrections=corrections))
+        if "has" in kinds:
+            from .products.has import write_has
+
+            out.append(write_has(folder / f"{self.scenario.name}.has", self))
+        if "sbas" in kinds:
+            from .products.sbas import write_sbas
+
+            out.append(write_sbas(folder / f"{self.scenario.name}.sbs", self))
         for name, data in self.receivers.items():
             stem, links = f"{self.scenario.name}_{name}", data.truth.links
             if "rtcm" in kinds and data.config.marker() is not None:

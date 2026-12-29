@@ -42,10 +42,15 @@ COLUMNS = {
     "multipath": ("label", "part of the error of the code that comes from reflections [m]"),
     "slip": ("label", "cycle slip at this epoch [cycles]"),
     "reported": ("label", "the receiver reported the slip"),
+    "nlos": ("label", "the straight line to the satellite is blocked"),
+    "fault": ("label", "the satellite is faulty"),
+    "spoofed": ("label", "the signal is a false one"),
+    "jam_to_noise": ("label", "power of disturbing transmitters in the band relative to the thermal noise [dB], -60 without any"),
 }
 _NUMBERS = {"G": 1, "R": 2, "E": 3, "C": 4, "J": 5, "I": 6, "S": 7}
 #: effects that describe the receiver and its surroundings
-_LOCAL = ("noise", "tracking-noise", "phone-tracking", "multipath", "multipath-random", "smoothing")
+_REFLECTIONS = ("multipath", "multipath-random", "scene", "ground-reflection", "land-mobile")
+_LOCAL = ("noise", "tracking-noise", "phone-tracking", "smoothing", *_REFLECTIONS)
 
 
 def table(sim, number: int = 0) -> dict[str, np.ndarray]:
@@ -91,10 +96,12 @@ def table(sim, number: int = 0) -> dict[str, np.ndarray]:
             "elevation": np.repeat(np.degrees(k.elevation)[:, None], m, axis=1), "azimuth": np.repeat(np.degrees(k.azimuth)[:, None], m, axis=1), "cn0": k.cn0,
             "cn0_change": change_of["cn0"], "code_minus_phase_change": change_of["cmp"], "phase_minus_doppler": change_of["pmd"],
             "geometry_free_change": change_of["gf"], "code_residual": residual, "code_error": total("code", _LOCAL), "phase_error": total("phase", _LOCAL),
-            "multipath": total("code", ("multipath", "multipath-random")), "slip": t.slip, "reported": t.flag,
+            "multipath": total("code", _REFLECTIONS), "slip": t.slip, "reported": t.flag,
+            **{c: np.broadcast_to(np.asarray(k.notes.get(c, np.zeros(n, dtype=bool)))[:, None], (n, m)) for c in ("nlos", "fault", "spoofed")},
+            "jam_to_noise": k.notes.get("jam-to-noise", np.full((n, m), -60.0)),
         }
         parts.append({c: np.asarray(v)[kept] for c, v in columns.items()})
-    integers = ("run", "receiver", "epoch", "satellite", "signal", "reported")
+    integers = ("run", "receiver", "epoch", "satellite", "signal", "reported", "nlos", "fault", "spoofed")
     return {c: np.concatenate([p[c] for p in parts]).astype(np.int32 if c in integers else np.float64 if c == "frequency" else np.float32) for c in COLUMNS}
 
 

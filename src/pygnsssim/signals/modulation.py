@@ -56,8 +56,8 @@ class Modulation:
                 out += share * np.sinc(x / fc) ** 2 / fc
                 continue
             x = np.where(np.abs(x) < 1e-3, 1e-3, x)
+            x = np.where(np.abs(np.cos(np.pi * x / (2.0 * fs))) < 1e-7, x + 1.0, x)               # poles of the tangent and zeros of the other factor cancel
             half = np.pi * x / (2.0 * fs)
-            half = np.where(np.abs(np.cos(half)) < 1e-9, half + 1e-6, half)
             wave = np.sin(np.pi * x / fc) if round(2 * sub / rate) % 2 == 0 else np.cos(np.pi * x / fc)
             out += share * fc * (np.tan(half) * wave / (np.pi * x)) ** 2
         return out

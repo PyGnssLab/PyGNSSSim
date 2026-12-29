@@ -1,0 +1,26 @@
+# A satellite clock drifts, and a small transmitter drives past the receiver.  Downloads the broadcast ephemerides.
+[scenario]
+name = "integrity"
+start = 2026-06-01T06:00:00
+duration = "30min"
+interval = 1
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[products]
+files = ["nav", "sbas"]
+
+[[receiver]]
+name = "ROOF"
+position = [41.1045, 29.0193, 147.2]
+signals = { G = ["1C", "2W"], E = ["1C", "7Q"] }
+
+[effects.faults]
+events = [{ satellites = "G", kind = "clock", start = 900, duration = 60, size = 30.0 },
+          { satellites = "E", kind = "clock", start = 1200, rate = 0.02, alert = 300 }]
+
+[effects.interference]
+transmitters = [{ power = 0.0, kind = "chirp", bandwidth = 10e6, trajectory = [[0, 41.080, 29.0193, 100], [900, 41.104, 29.0193, 100], [1800, 41.130, 29.0193, 100]] }]

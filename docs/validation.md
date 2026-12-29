@@ -178,6 +178,33 @@ Below the snow the ice reflects as well; this moves the height a little towards 
 | ground alone against the effect `multipath` | 30 nm |
 | fading in cities and suburbs, 200 km, against the closed form of ITU-R P.681 and its figure 12 | share of the way below -5, -10, -15 dB within 0.03 |
 
+## Integrity
+
+`validation/integrity.py` (`validation/results/integrity.txt`):
+
+| check | result |
+|---|---|
+| level without faults and biases, a million random draws | the risk is 1.01 times the permitted one |
+| hazard with the worst size of every fault, probabilities raised to 0.001 | at most 0.07 times the permitted one: the bound is safe, not sharp |
+| false warnings | 1.0 %, permitted 2 % |
+| GPS alone, 288 places, 4 January 2023: vertical level below 35 m | 73 % or 92 % of the time, without or with the four satellites whose accuracy the paper does not state; Yan et al. (2026) publish about 86 % |
+| GPS and Galileo for a day, real broadcast ephemerides against precise orbits, faults of clocks a thousand times more frequent than stated | 35 of 35 epochs with a fault found, no false warning, no error above the protection level; available 88 % of the time, with exclusion 99.7 % |
+
+## Corrections by satellite
+
+`validation/has.py` repeats the comparison with cssrlib, `tests/test_integrity.py` the others.
+
+| check | result |
+|---|---|
+| Reed-Solomon matrix (255 x 32) of the interface document of the Galileo High Accuracy Service | identical |
+| its example message of 15 pages, and a frame with checksum | identical, bit by bit |
+| simulated pages, 40 % of them lost, decoded by cssrlib: orbits, clocks, code biases of 31 satellites | the values of the simulation within the resolution |
+| SBAS messages in RTKLIB, station Zimmerwald, one hour, without noise | 0.21 m instead of 0.91 m with the broadcast model of the ionosphere (3D, RMS) |
+
+## Changes of the time scales
+
+`validation/boundaries.py` lets RTKLIB compute positions across the beginning of GPS week 2048 (2019-04-07), the leap second of 2016-12-31, new year, a leap day and midnight. The largest step of the position at the change is 1.8 mm.
+
 ## Satellite clocks
 
 `validation/satellite_clocks.py` computes the Allan deviations of the real clocks of 107 satellites from the products of CODE. The simulated clocks follow them within 20 % for

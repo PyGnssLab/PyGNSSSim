@@ -1,0 +1,5 @@
+31 satellites, largest difference between the decoded and the simulated corrections (half of the resolution)
+issue of the ephemeris 0
+radial 1.16 mm (1.25), along-track 3.97 mm (4), cross-track 3.95 mm (4)
+clock 1.10 mm (1.25)
+code bias 9.35 mm (10)

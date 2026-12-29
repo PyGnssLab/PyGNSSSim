@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from pygnsslab.orbits.sunmoon import sun_moon_ecef
 
+from ..space.faults import faults_of, faulty_navigation
 from . import files
 from .errors import ProductOrbits, biased
 
@@ -22,6 +23,11 @@ class ProductSet:
     def orbits(self) -> ProductOrbits:
         """Orbits and clocks with the errors of the product; same interface as the truth."""
         return ProductOrbits(self.world.orbits, self.config.accuracy, self.world.scenario.epochs, self._streams)
+
+    @cached_property
+    def nav(self):
+        """Broadcast ephemerides, with the marks and errors of faulty satellites."""
+        return faulty_navigation(self.world.nav, faults_of(self.world.scenario, self.world.satellites), self.world.scenario.epochs)
 
     @cached_property
     def bias(self):
@@ -50,7 +56,7 @@ class ProductSet:
             if kind in ("sp3", "clk", "bia") and not precise:
                 raise ValueError(f"[products]: {kind!r} belongs to precise orbits; broadcast orbits are described by 'nav'")
             if kind == "nav":
-                out.append(files.write_nav(path, self.world.nav, [s for s in self.world.nav.satellites if s[0] in scenario.space.systems]))
+                out.append(files.write_nav(path, self.nav, [s for s in self.nav.satellites if s[0] in scenario.space.systems]))
             elif kind == "sp3":
                 out.append(files.write_sp3(path, self.orbits, names, self._epochs(self.config.orbit_interval, 6 * self.config.orbit_interval)))
             elif kind == "clk":
