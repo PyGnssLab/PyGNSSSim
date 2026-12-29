@@ -227,6 +227,53 @@ row, column = np.argwhere(slips.slip != 0)[0]
 print(slips.links.names[row], slips.slip[row, column], slips.flag[row, column])       # G05 7.0 False
 ```
 
+### Faults, interference, false signals
+
+Faults belong to the satellites; every receiver sees them. `alert` marks the satellite as unhealthy in the navigation file after so many seconds.
+
+```toml
+[effects.faults]
+events = [
+    { satellites = "G05", kind = "clock", start = 600, duration = 900, rate = 0.05 },          # 5 cm/s, code and phase
+    { satellites = "E", kind = "code", start = 1200, size = 8.0, signals = "1C" },
+    { satellites = "G09", kind = "ephemeris", size = 500.0, direction = "along", alert = 300 },
+]
+random = { rate = 1e-2, length = 3600, size = [5, 200] }        # per satellite and hour; mean duration [s]; size [m]
+```
+
+`interference` lowers the strength of the signals by the power that a transmitter has at the receiver and by the overlap of the spectra; at the level "realistic" the noise and the loss of signals follow. `degradation` in
+`pygnsssim.environment.interference` gives a map of its reach.
+
+```toml
+[effects.interference]
+transmitters = [{ power = 20, kind = "chirp", frequency = 1575.42e6, bandwidth = 10e6, trajectory = [[0, 41.10, 29.00, 80], [600, 41.12, 29.04, 80]] }]      # dBm
+```
+
+`spoofing` gives the observations of a receiver that follows the signals of another place or time, for tests of detectors. All of this describes data in files; the package generates no transmission.
+
+```toml
+[effects.spoofing]
+start = 600
+path = [[600, 0, 0, 0], [1200, 300, -200, 0]]        # seconds; the false place moves away: east, north, up [m]
+clock = [[600, 0], [1200, 150]]                      # shift of the time [m]
+```
+
+The truth file and the data sets have the marks `fault`, `spoofed` and `jam_to_noise`.
+
+### Integrity
+
+The monitor of advanced RAIM compares the position with those that leave out one satellite or one constellation, and gives protection levels:
+
+```python
+from pygnsssim.experiments import monitor
+
+faulty = ps.simulate({**scenario, "effects": {"noise": {"code": 0.05}, "group-delay": {"enabled": False},
+                                              "faults": {"events": [{"satellites": "G05", "kind": "clock", "start": 600, "rate": 0.05}]}}})
+print(monitor(faulty.first, exclusion=True).summary(vertical_limit=35))
+```
+
+With `orbits = BroadcastEphemeris(sim.products.nav)` and precise orbits in the scenario the real errors of the broadcast ephemerides take part.
+
 ### Between buildings
 
 The effect `scene` follows the rays between buildings, the ground and trees: satellites are hidden, seen by reflection only (NLOS), or weakened at an edge. Buildings are given one by one, or come from a file of OpenStreetMap
@@ -290,7 +337,7 @@ files get errors, `"final"`, `"rapid"`, `"ultra-observed"` or `"ultra-predicted"
 `accuracy = { orbit = 0.05, clock_variation = 5e-11, phase_bias = 0.01 }`. The observations do not change with them.
 
 Further files belong to the receivers: `rtcm` (stream of a base station, RTCM 3), `met` (RINEX meteorological data), `nmea` (true positions), `snr` (strengths for gnssrefl); `ssr` are corrections to the broadcast
-ephemerides (IGS SSR). For a test in real time the messages can be taken one by one, late or interrupted:
+ephemerides (IGS SSR), `has` the pages of the Galileo High Accuracy Service, `sbas` the messages of a satellite-based augmentation system in the form of RTKLIB. For a test in real time the messages can be taken one by one, late or interrupted:
 
 ```python
 from pygnsssim.products.stream import messages

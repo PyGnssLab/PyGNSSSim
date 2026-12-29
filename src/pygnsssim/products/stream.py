@@ -57,6 +57,10 @@ class Corrections:
             return int(table["toe"][row] / 720.0) % 240
         return int(table["iode"][row]) & 255
 
+    def _offset(self, antenna, sat: str) -> np.ndarray:
+        """Phase centre in the axes of the satellite [m] that the corrections refer to."""
+        return antenna.pco(_REFERENCE[sat[0]])
+
     def _states(self, satellites, t, dt: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Broadcast position, velocity, clock, and position and clock of the products, at t + dt."""
         p0, c0, v0 = self.broadcast.state(satellites, t, dt, velocity=True)
@@ -73,7 +77,7 @@ class Corrections:
             for i, sat in enumerate(satellites):
                 antenna = self.world.antex.satellite(sat, t)
                 if antenna is not None:
-                    x, y, z = antenna.pco(_REFERENCE[sat[0]])
+                    x, y, z = self._offset(antenna, sat)
                     p1[i] = p1[i] + ex[i] * x + ey[i] * y + ez[i] * z
         return p0, v0, c0, p1, c1
 
@@ -82,6 +86,15 @@ class Corrections:
         from pygnsslab.orbits.sunmoon import sun_moon_ecef
 
         return sun_moon_ecef(t)[0]
+
+    def differences(self, satellites, t, dt: float) -> tuple[np.ndarray, np.ndarray]:
+        """Broadcast orbit minus product (radial, along-track, cross-track), and clock of the product minus broadcast clock [m], at t + dt."""
+        p0, v0, c0, p1, c1 = self._states(satellites, t, dt)
+        along = v0 / np.linalg.norm(v0, axis=1)[:, None]
+        cross = np.cross(p0, v0)
+        cross /= np.linalg.norm(cross, axis=1)[:, None]
+        radial = np.cross(along, cross)
+        return np.stack([np.sum((p0 - p1) * a, axis=1) for a in (radial, along, cross)], axis=1), C * (c1 - c0)
 
     def orbit_clock(self, t) -> list[bytes]:
         """Messages with the corrections of orbits and clocks that are valid from ``t`` on."""
@@ -95,15 +108,7 @@ class Corrections:
             return []
         middle, h = 0.5 * self.interval, 0.5
         rows: dict[str, list] = {}
-        parts = []
-        for dt in (middle - h, middle, middle + h):
-            p0, v0, c0, p1, c1 = self._states(names, t, dt)
-            along = v0 / np.linalg.norm(v0, axis=1)[:, None]
-            cross = np.cross(p0, v0)
-            cross /= np.linalg.norm(cross, axis=1)[:, None]
-            radial = np.cross(along, cross)
-            d = p0 - p1
-            parts.append((np.stack([np.sum(d * a, axis=1) for a in (radial, along, cross)], axis=1), C * (c1 - c0)))
+        parts = [self.differences(names, t, dt) for dt in (middle - h, middle, middle + h)]
         orbit, clock = parts[1]
         speed, drift = (parts[2][0] - parts[0][0]) / (2.0 * h), (parts[2][1] - parts[0][1]) / (2.0 * h)
         for i, s in enumerate(names):

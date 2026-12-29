@@ -99,7 +99,8 @@ def close_spp(simulation: Simulation, receiver: str | None = None, troposphere=N
         troposphere = "none"
     config = SPPConfig(troposphere=troposphere or NiellModel(), **settings)
     world = simulation.world
-    nav = world.nav if simulation.scenario.space.nav else None
+    space = simulation.scenario.space
+    nav = world.nav if space.nav and space.systems else None                                       # own satellites have no navigation file
     s = spp(data.observations, world.orbits, nav=nav, config=config)
     return Closure("SPP", data.config.name, _difference(s.xyz, _at(s, data, data.truth.links.receiver_xyz)), solution=s)
 

@@ -51,6 +51,15 @@ def _calendar(t) -> tuple[int, int, int, int, int, float]:
     return int(y), int(mo), int(d), int(h), int(mi), float(s)
 
 
+def _utc(t) -> tuple[int, int, int, int, int, float]:
+    """Calendar and time of day in UTC; a leap second is 23:59:60."""
+    u = gtime.gpst_to_utc(t)
+    if float(gtime.gpst_minus_utc(t + np.timedelta64(1, "s"))) > float(gtime.gpst_minus_utc(t)):
+        y, mo, d, h, mi, s = _calendar(u - np.timedelta64(1, "s"))
+        return y, mo, d, h, mi, s + 1.0
+    return _calendar(u)
+
+
 def _sinex_time(t) -> str:
     year, doy = gtime.year_doy(t)
     return f"{int(year):04d}:{int(doy):03d}:{int(gtime.seconds_of_day(t)):05d}"
@@ -354,7 +363,7 @@ def write_nmea(path, epochs: np.ndarray, xyz: np.ndarray, velocity: np.ndarray, 
         return f"{int(minutes // 60):0{width}d}{minutes % 60:010.7f},{letters[int(value < 0)]}"
 
     for k, t in enumerate(epochs):
-        y, mo, d, h, mi, s = _calendar(gtime.gpst_to_utc(t))
+        y, mo, d, h, mi, s = _utc(t)
         clock = f"{h:02d}{mi:02d}{s:05.2f}"
         place = angle(lat[k], 2, "NS") + "," + angle(lon[k], 3, "EW")
         sentence(f"GNGGA,{clock},{place},1,{int(satellites[k]):02d},{min(hdop[k], 99.9):.1f},{height[k]:.4f},M,0.0,M,,")

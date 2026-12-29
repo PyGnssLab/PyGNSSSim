@@ -16,11 +16,13 @@ How this list is kept:
 
 * European Union (2016) European GNSS (Galileo) Open Service: Ionospheric Correction Algorithm for Galileo Single Frequency Users, Issue 1.2, September 2016. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_Ionospheric_Model.pdf>
 * EUSPA (2026) Galileo Satellite Metadata, section 3, attitude law. European Union Agency for the Space Programme, European GNSS Service Centre, read on 29 December 2026. <https://www.gsc-europa.eu/support-to-developers/galileo-satellite-metadata>
+* Galileo HAS SIS ICD (2022) Galileo High Accuracy Service Signal-In-Space Interface Control Document, Issue 1.0, May 2022. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_HAS_SIS_ICD_v1.0.pdf>
 * Galileo OS SIS ICD (2023) European GNSS (Galileo) Open Service Signal-In-Space Interface Control Document, Issue 2.1, November 2023. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_OS_SIS_ICD_v2.1.pdf>
 * Hilla S (2016) The Extended Standard Product 3 Orbit Format (SP3-d). National Geodetic Survey, NOAA. <https://files.igs.org/pub/data/format/sp3d.pdf>
 * IGS SSR (2020) IGS State Space Representation (SSR) Format, Version 1.00, October 5, 2020. International GNSS Service. <https://files.igs.org/pub/data/format/igs_ssr_v1.pdf>
 * IS-GPS-200N (2022) NAVSTAR GPS Space Segment/Navigation User Segment Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-200N.pdf>
 * IS-GPS-705J (2022) NAVSTAR GPS Space Segment/User Segment L5 Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-705J.pdf>
+* ITU-R M.1831 (2015) A coordination methodology for RNSS inter-system interference estimation. Recommendation ITU-R M.1831-1, September 2015. <https://www.itu.int/rec/R-REC-M.1831-1-201509-I>
 * ITU-R P.2040 (2021) Effects of building materials and structures on radiowave propagation above about 100 MHz. Recommendation ITU-R P.2040-2, September 2021. <https://www.itu.int/rec/R-REC-P.2040-2-202109-S>
 * ITU-R P.526 (2019) Propagation by diffraction. Recommendation ITU-R P.526-15, October 2019. <https://www.itu.int/rec/R-REC-P.526-15-201910-S>
 * ITU-R P.527 (2021) Electrical characteristics of the surface of the Earth. Recommendation ITU-R P.527-6, September 2021. <https://www.itu.int/rec/R-REC-P.527-6-202109-S>
@@ -42,6 +44,7 @@ How this list is kept:
 * Bennett GG (1982) The Calculation of Astronomical Refraction in Marine Navigation. Journal of Navigation 35(2):255-259. doi:10.1017/S0373463300022037
 * Betz JW, Kolodziejski KR (2009a) Generalized Theory of Code Tracking with an Early-Late Discriminator Part I: Lower Bound and Coherent Processing. IEEE Transactions on Aerospace and Electronic Systems 45(4):1538-1556. doi:10.1109/TAES.2009.5310316
 * Betz JW, Kolodziejski KR (2009b) Generalized Theory of Code Tracking with an Early-Late Discriminator Part II: Noncoherent Processing and Numerical Results. IEEE Transactions on Aerospace and Electronic Systems 45(4):1557-1564. doi:10.1109/TAES.2009.5310317
+* Blanch J, Walter T, Enge P, Lee Y, Pervan B, Rippl M, Spletter A, Kropp V (2015) Baseline advanced RAIM user algorithm and possible improvements. IEEE Transactions on Aerospace and Electronic Systems 51(1):713-732. doi:10.1109/TAES.2014.130739. Not consulted itself; described by Yan et al. (2026)
 * Braasch MS (2017) Multipath. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 443-468. doi:10.1007/978-3-319-42928-1_15
 * Brown RG, Hwang PYC (1997) Introduction to Random Signals and Applied Kalman Filtering, 3rd edn. Wiley. Not consulted itself; cited by Wang et al. (2020)
 * Carpenter JR, D'Souza CN (2025) Navigation Filter Best Practices, 2nd edn. NASA. <https://ntrs.nasa.gov/citations/20250002787>
@@ -51,6 +54,7 @@ How this list is kept:
 * Eissfeller B, Won JH (2017) Receiver Architecture. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 365-400. doi:10.1007/978-3-319-42928-1_13
 * Gelb A (ed) (1974) Applied Optimal Estimation. MIT Press, Cambridge, Massachusetts. ISBN 978-0-262-57048-0
 * Georgiadou Y, Kleusberg A (1988) On carrier signal multipath effects in relative GPS positioning. manuscripta geodaetica 13(3):172-179. doi:10.1007/BF03655245
+* GMV (2012) GNSS navigation solution integrity in non-controlled environments. US patent 8,131,463 B2, 6 March 2012. Only the quoted formula for the multipath of receivers on aircraft was seen
 * Grenier A, Lohan ES, Ometov A, Nurmi J (2023) Towards Smarter Positioning through Analyzing Raw GNSS and Multi-Sensor Data from Android Devices: A Dataset and an Open-Source Application. Electronics 12(23):4781. doi:10.3390/electronics12234781. Data: <https://doi.org/10.5281/zenodo.8340005>
 * Griffiths J, Choi K (2012) IGS Classic Products, Status and Towards the Future. 2012 IGS Workshop, 23 July 2012, Opening Plenary Session. <https://geodesy.noaa.gov/web/science_edu/presentations_library/files/griffiths-classic_prods.pdf>
 * Groves PD (2013) Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems, 2nd edn. Artech House, Boston. ISBN 978-1-60807-005-3
@@ -82,7 +86,9 @@ How this list is kept:
 * Pavlis NK, Holmes SA, Kenyon SC, Factor JK (2012) The development and evaluation of the Earth Gravitational Model 2008 (EGM2008). Journal of Geophysical Research: Solid Earth 117(B4), 2011JB008916. doi:10.1029/2011JB008916
 * Picone JM, Hedin AE, Drob DP, Aikin AC (2002) NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues. Journal of Geophysical Research: Space Physics 107(A12), 1468, 2002JA009430. doi:10.1029/2002JA009430
 * Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
+* Porras Sánchez D, Pisonero Berges C (2006) The EGNOS SBAS Message Format Explained. Navipedia. <https://gssc.esa.int/navipedia/index.php/The_EGNOS_SBAS_Message_Format_Explained>
 * Prieto-Cerdeira R, Perez-Fontan F, Burzigotti P, Bolea-Alamañac A, Sanchez-Lago I (2010) Versatile two-state land mobile satellite channel model with first application to DVB-SH analysis. International Journal of Satellite Communications and Networking 28(5-6):291-315. doi:10.1002/sat.964
+* Psiaki ML, Humphreys TE (2016) GNSS Spoofing and Detection. Proceedings of the IEEE 104(6):1258-1270. doi:10.1109/JPROC.2016.2526658. Not consulted itself; standard overview
 * Pullen S, Park YS, Enge P (2009) Impact and mitigation of ionospheric anomalies on ground-based augmentation of GNSS. Radio Science 44(1), 2008RS004084. doi:10.1029/2008RS004084
 * Roesler C, Larson KM (2018) Software tools for GNSS interferometric reflectometry (GNSS-IR). GPS Solutions 22(3):80. doi:10.1007/s10291-018-0744-8
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
@@ -102,6 +108,7 @@ How this list is kept:
 * Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
 * Williams SDP (2003) The effect of coloured noise on the uncertainties of rates estimated from geodetic time series. Journal of Geodesy 76(9-10):483-494. doi:10.1007/s00190-002-0283-4
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303
+* Yan P, Jin R, Zhang J, Wang CW, Hsu LT (2026) Jackknife ARAIM: Efficient GNSS Integrity Monitoring for Simultaneous Faults under Non-Gaussian Errors. arXiv:2507.04284v3. <https://arxiv.org/abs/2507.04284>
 * Zavorotny VU, Larson KM, Braun JJ, Small EE, Gutmann ED, Bilich AL (2010) A Physical Model for GPS Multipath Caused by Land Reflections: Toward Bare Soil Moisture Retrievals. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing 3(1):100-110. doi:10.1109/JSTARS.2009.2033608
 * Zijlstra W, Hof AL (1997) Displacement of the pelvis during human walking: experimental data and model predictions. Gait & Posture 6(3):249-262. doi:10.1016/S0966-6362(97)00021-0
 * Zucca C, Tavella P (2005) The clock model and its relationship with the Allan and related variances. IEEE Transactions on Ultrasonics, Ferroelectrics and Frequency Control 52(2):289-296. doi:10.1109/TUFFC.2005.1406554
@@ -114,6 +121,7 @@ How this list is kept:
 * brahe: independent propagation of orbits in the tests; source of the table of EGM2008. <https://github.com/duncaneddy/brahe>
 * satkit: NRLMSISE-00, with which the density table was computed. <https://github.com/ssmichael1/satkit>
 * sgp4: propagation of two-line elements. <https://github.com/brandon-rhodes/python-sgp4>
+* cssrlib 1.3.2: decoding of the simulated pages of the Galileo High Accuracy Service. <https://github.com/hirokawa/cssrlib>
 * gnssrefl 4.4.0: heights of reflectors in the validation, and the format of the files `snr66`. <https://github.com/kristinemlarson/gnssrefl>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)
