@@ -214,7 +214,7 @@ def test_layers_and_moisture():
     assert np.abs(dry - wet).max() > 0.1 and g.water(0.0) == pytest.approx(0.1) and Ground("sea water").water(0.0) is None
     both = np.array(g.coefficients(np.repeat(s, 2), WAVE, np.tile([0.0, 86400.0], 3)))
     assert both[:, ::2] == pytest.approx(dry) and both[:, 1::2] == pytest.approx(wet)
-    with pytest.raises(ValueError, match="mean, tides and pulses"):
+    with pytest.raises(ValueError, match="mean, tides, pulses"):
         amount({"average": 1.0}, 0.0)
     for texture in ("silty clay", "loam", "sandy loam"):
         assert np.isfinite(permittivity({"kind": "soil", "moisture": 0.02, "texture": texture}, 1.2e9))
@@ -252,6 +252,25 @@ def test_uneven_field(baseline, tmp_path):
     names = [p.name for p in sim.write(tmp_path)]
     lines = (tmp_path / "baseline_BASE_environment.csv").read_text().splitlines()
     assert "baseline_BASE_environment.csv" in names and lines[1] == "time,antenna_height,moisture_ground" and lines[2].endswith(",2,0.25") and len(lines) == 2 + 13
+
+
+def test_uneven_ground_gets_more_zones(baseline, monkeypatch):
+    """The effect itself has to use the zones that the relief needs, not only the functions below it."""
+    from pygnsssim.environment import landscape
+
+    used = []
+
+    class Watched(landscape.Reflector):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            used.append(self.zones)
+
+    monkeypatch.setattr(landscape, "Reflector", Watched)
+    baseline["space"]["systems"] = "G"
+    data = field_of(baseline, {"height": 2.0, "scattered": False, "terrain": {"undulation": {"rms": 0.05, "length": 4.0}}})
+    data["scenario"]["duration"] = "10min"
+    ps.simulate(data)
+    assert used == [zones_for([(4.0, 0.05)])] and used[0][1] >= 16.0
 
 
 def test_elevation_model_in_a_scenario(baseline, tmp_path):

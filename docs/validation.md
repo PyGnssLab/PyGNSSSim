@@ -193,7 +193,22 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 * **Moisture.** Bare soil from 5 to 40 % of water changes the phase of the oscillation by 1° for 1.43 % (sandy loam 1.49, silty loam 1.35, antenna at 1.5 or 4 m 1.42, roughness of 2 cm 1.42); the program gnssrefl
   uses 1.48. The phase of the antenna was chosen for this agreement with loam; that the other cases agree as well is a result. With moist soil below a dry surface it is 2.0.
 * **A week in a field.** Eight days with a low-cost receiver 2 m above uneven, sloping loam, rain on the third day. The moisture from the strengths in the files, which come in steps of 1 dB, with the relation of gnssrefl
-  and the first two days as reference: 0.080 0.080 0.265 0.259 0.220 0.185 0.174 0.157, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.021, correlation 0.99.
+  and the first two days as reference: 0.082 0.078 0.268 0.243 0.219 0.180 0.162 0.148, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.016, correlation 0.99.
+
+### Sea and ships
+
+`validation/sea.py` tests water and structures of the effect `landscape`.
+
+* **Waves.** The effect describes waves by statistics. A sea of 400 single waves with random directions, whose reflection is summed up over its relief, gives the same regular wave (for wind of 5 m/s
+  and waves of 0.14 m at 15, 25 and 40° 0.85, 0.65 and 0.34, statistics 0.84, 0.63 and 0.34) and 76 to 100 % of the power of the changing one.
+* **Coherence time.** Soulat et al. (2004) measured at the coast of Barcelona how fast the reflection from the sea changes. For waves of 0.3, 0.6, 0.9 and 1.2 m their relation gives 0.25, 0.16, 0.13 and
+  0.12 s at 20°, the simulation 0.30, 0.19, 0.16 and 0.14 s. Nothing was adjusted for this.
+* **Shores and ships.** Land and water of the same kind and height give one plane (0.02 dB RMS). The reflection at the side of a ship agrees with the sum over its cells (0.87 and 0.85, 0.32 and 0.30).
+* **A real harbour.** The IGS station BRST in the harbour of Brest sees the sea 17 m below its antenna. The tide of 9 June 2026 was found from the strengths of its signals (86 arcs), the day was simulated with this
+  tide, and both days were analysed in the same way. The part of the tide with a period of 12.42 h is 2.09 m in the real and 2.10 m in the simulated data; the heights of the same arcs differ by 0.09 m
+  (scatter) and -0.10 m (median). With waves of 0.25 m and a shielding of 6 dB, chosen by hand, the oscillation of L5 and E5a falls from 0.24-0.27 of the strength at 5° to 0.07 at 25°
+  in the real and from 0.28 to 0.09 in the simulated data. At L1 and E1 the real antenna suppresses reflections above 8° two to three times better than the simulated one; to describe
+  a certain antenna its measured gains are needed (`gain`).
 
 ### Heights
 

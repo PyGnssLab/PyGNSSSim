@@ -1,0 +1,43 @@
+# A tide gauge without contact to the water: antenna on a quay, tide of 1 m, a storm on the third day, a moored ship. Four days, one observation file for each.
+# pygnsssim run examples/harbour.toml --by-day -o harbour        (some minutes for a day and processor; downloads the broadcast ephemerides)
+[scenario]
+name = "harbour"
+start = 2026-06-01T00:00:00
+duration = 345585
+interval = 15
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "QUAY"
+position = [48.38, -4.50, 60.0]
+elevation_mask = 4
+profile = "geodetic"
+signals = { G = ["1C", "2L"], E = ["1C", "5Q"] }
+
+[effects.multipath-random]              # the reflections are computed below
+enabled = false
+
+[effects.landscape]
+height = 2.0                            # above the quay
+
+[effects.landscape.ground]
+surface = "concrete"
+roughness = 0.005
+
+[effects.landscape.water]               # 5 m below the antenna on average
+level = { mean = -3.0, constituents = { M2 = [0.8, 120], S2 = [0.3, 150] }, storms = [[200000, 0.4, 18]] }
+pressure = { mean = 1015, storms = [[200000, -30, 24]] }
+wind = { mean = 4, storms = [[200000, 12, 18]] }
+fetch = 3
+coast = { direction = 180, distance = 3 }
+
+[[effects.landscape.structures]]        # a ship that is moored on the second day
+size = [60, 11, 9]
+center = [35, -30]
+heading = 90
+base = "water"
+present = [90000, 160000]

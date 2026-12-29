@@ -40,20 +40,25 @@ STEP = 0.0005
 def amount(value, seconds) -> np.ndarray:
     """A number that may change with time.
 
-    ``value``: a number; rows [seconds, value], linear in between; or a table with ``mean``, ``tides``, rows [amplitude, period [h], phase [deg]] of cosines, and
-    ``pulses``, rows [seconds, size, decay [days]] of jumps that decay exponentially.
+    ``value``: a number; rows [seconds, value], linear in between; or a table with ``mean``, ``tides``, rows [amplitude, period [h], phase [deg]] of cosines,
+    ``pulses``, rows [seconds, size, decay [days]] of jumps that decay exponentially, ``storms``, rows [seconds of the peak, size, duration [h] at half of the size]
+    with the shape of a bell, and ``rows`` [seconds, value], which are added up.
     """
     s = np.asarray(seconds, dtype=float)
     if isinstance(value, dict):
-        wrong = set(value) - {"mean", "tides", "pulses"}
+        wrong = set(value) - {"mean", "tides", "pulses", "storms", "rows"}
         if wrong:
-            raise ValueError(f"a value that changes with time has mean, tides and pulses, not {wrong.pop()!r}")
+            raise ValueError(f"a value that changes with time has mean, tides, pulses, storms and rows, not {wrong.pop()!r}")
         out = np.full(s.shape, float(value.get("mean", 0.0)))
         for size, period, phase in value.get("tides", []):
             out = out + float(size) * np.cos(2.0 * np.pi * s / (3600.0 * float(period)) - np.radians(float(phase)))
         for start, size, decay in value.get("pulses", []):
             age = s - float(start)
             out = out + np.where(age >= 0.0, float(size) * np.exp(-np.maximum(age, 0.0) / (DAY * float(decay))), 0.0)
+        for middle, size, duration in value.get("storms", []):
+            out = out + float(size) * np.exp(-4.0 * np.log(2.0) * ((s - float(middle)) / (3600.0 * float(duration))) ** 2)
+        if value.get("rows"):
+            out = out + amount(value["rows"], s)
         return out
     if np.ndim(value) == 2:
         table = np.asarray(value, dtype=float)
@@ -110,8 +115,11 @@ class Terrain:
             z = z + self._model(x, y)
         return z
 
-    def plane(self, antenna: float, azimuth: float, width: float = 0.35, lowest: float = 0.08, highest: float = 0.6) -> tuple[float, float, float]:
-        """Plane (height at the foot, slopes to the east and north) near the terrain where satellites in the direction ``azimuth`` [rad] are reflected."""
+    def plane(self, antenna: float, azimuth: float, width: float = 0.35, lowest: float = 0.08, highest: float = 0.6, dry=None) -> tuple[float, float, float]:
+        """Plane (height at the foot, slopes to the east and north) near the terrain where satellites in the direction ``azimuth`` [rad] are reflected.
+
+        ``dry(x, y)``: weight of the places, for land that ends at a shore.
+        """
         if self.level:
             return (0.0, float(self.tilt[0]), float(self.tilt[1]))
         out = (0.0, 0.0, 0.0)
@@ -122,6 +130,8 @@ class Terrain:
             x, y = (r * np.sin(a)).ravel(), (r * np.cos(a)).ravel()
             z = self(x, y)
             w = 1.0 / np.broadcast_to(r, (24, 13)).ravel()
+            if dry is not None:
+                w = w * (dry(x, y) + 1e-6)
             m = np.column_stack([np.ones(x.size), x, y]) * w[:, None]
             scale = np.diag([0.0, 0.02 * h, 0.02 * h])                                        # a weak hold on small slopes, for models that end nearby
             fit = np.linalg.lstsq(np.vstack([m, scale]), np.append(z * w, np.zeros(3)), rcond=None)[0]

@@ -1,0 +1,20 @@
+1. Wind sea, antenna 3 m above it; elevation 15, 25, 40 degrees; single waves / statistics
+   wind 3 m/s, fetch 1 km, waves 0.04 m: regular wave 0.99/0.98  0.92/0.95  0.87/0.89   power of the changing one 0.0018/0.0022  0.0041/0.0054  0.0124/0.0133
+   wind 5 m/s, fetch 1 km, waves 0.08 m: regular wave 0.95/0.95  0.84/0.86  0.75/0.71   power of the changing one 0.0048/0.0057  0.0124/0.0147  0.0293/0.0325
+   wind 5 m/s, fetch 3 km, waves 0.14 m: regular wave 0.85/0.84  0.65/0.63  0.34/0.34   power of the changing one 0.0122/0.0144  0.0303/0.0363  0.0579/0.0580
+2. Coherence time of the reflected wave at 20 degrees [s]: simulated / relation of Soulat et al., (0.07 s + 0.12 MWP) lambda / (pi sin(e) SWH)
+   SWH 0.3 m, MWP 3 s: 0.30/0.25   SWH 0.6 m, MWP 4 s: 0.19/0.16   SWH 0.9 m, MWP 5 s: 0.16/0.13   SWH 1.2 m, MWP 6 s: 0.14/0.12
+3. Land and water of the same kind and height against one plane: 0.019 dB RMS, largest 0.07 dB
+   side of a ship, closed form / sum over its cells: 3/180 degrees 1.19/1.18   5/170 degrees 0.87/0.85   8/180 degrees 0.32/0.30   15/200 degrees 0.05/0.05
+   open sea, wind of 10 m/s: mean square slope for signals of the L band 0.019, waves 2.5 m
+4. Brest, 9 June 2026: height of the antenna above the sea from the oscillations between 5 and 12 degrees
+   real       86 arcs, mean height 16.83 m, tides of 12.42 h 2.09 m and of 12.00 h 0.67 m, scatter of the arcs 0.101 m
+   simulated 108 arcs, mean height 16.93 m, tides of 12.42 h 2.10 m and of 12.00 h 0.66 m, scatter of the arcs 0.024 m
+   the same arcs, real - simulated: median -0.10 m, scatter 0.09 m, 86 arcs
+   size of the oscillation relative to the strength, real/simulated, by elevation: 4-6  6-8  8-10  10-12  12-15  15-18  18-22  22-27
+   G1C  0.30/0.30  0.17/0.25  0.11/0.23  0.08/0.22  0.06/0.19  0.06/0.17  0.06/0.13  0.06/0.07
+   E1X  0.29/0.29  0.20/0.24  0.11/0.22  0.09/0.20  0.06/0.18  0.05/0.15  0.05/0.11  0.05/0.06
+   G2X  0.31/0.29  0.24/0.25  0.19/0.25  0.18/0.24  0.16/0.23  0.18/0.20  0.16/0.16  0.13/0.15
+   E7X  0.30/0.28  0.22/0.24  0.18/0.21  0.17/0.19  0.15/0.18  0.14/0.15  0.13/0.12  0.07/0.08
+   G5X  0.24/0.28  0.19/0.24  0.18/0.22  0.15/0.20  0.15/0.19  0.17/0.16  0.13/0.12  0.07/0.09
+   E5X  0.27/0.28  0.22/0.24  0.18/0.22  0.17/0.20  0.18/0.18  0.13/0.16  0.14/0.12  0.07/0.09

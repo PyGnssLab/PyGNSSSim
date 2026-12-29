@@ -413,6 +413,44 @@ surface = "fresh water"
 step = -0.3                                                 # its height against the terrain
 ```
 
+The sea has tides, surges, waves, a coast, and ships:
+
+```toml
+[effects.landscape]
+height = 2.0                                                # of the antenna above the quay; without a coast and terrain: above the mean sea
+
+[effects.landscape.water]
+surface = "sea water"
+level = { mean = -3.0, constituents = { M2 = [0.8, 120], S2 = [0.3, 150], K1 = [0.1, 60] }, storms = [[400000, 0.6, 18]] }
+# metres against the ground at the foot of the antenna; [amplitude, Greenwich phase lag in degrees]; a surge: [seconds of its peak, metres, hours]
+# or the record of a gauge: level = { file = "gauge.csv" }, rows "2026-06-01T00:00:00, -2.95"
+pressure = { mean = 1015, storms = [[400000, -30, 24]] }    # hPa: the sea rises by 1 cm for 1 hPa less
+wind = { mean = 4, storms = [[400000, 14, 18]] }            # m/s, raises waves over the
+fetch = 5                                                   # length of the water [km]
+swell = { height = 0.2, period = 9 }                        # metres, seconds
+coast = { direction = 180, distance = 8 }                   # a quay: the water begins 8 m to the south; slope = 8: a beach that falls by 8 %
+
+[[effects.landscape.structures]]                            # a moored ship: length, breadth, height above the water; it follows the tide
+size = [90, 15, 12]
+center = [40, -45]                                          # east, north
+heading = 90
+base = "water"
+present = [90000, 260000]                                   # seconds; without this line it is always there
+
+[[effects.landscape.structures]]                            # a ship that passes
+size = [60, 10, 9]
+track = [[30000, -800, -150], [30400, 800, -150]]           # seconds, east, north
+base = "water"
+
+[[effects.landscape.structures]]                            # a building on the quay; bottom = 5 would make it a bridge or a deck
+size = [20, 10, 8]
+center = [-15, 20]
+surface = "concrete"
+```
+
+The waterline moves over the terrain: with an elevation model of the shore no `coast` is needed, everything below the level of the water is wet. Waves weaken the oscillation of the strength at high elevations and make it fluctuate.
+The surroundings over time (level, wave height and period, wind) are in the file `..._environment.csv`, and `truth.links.notes["reflector-height"]` has the height above whatever reflects the signal.
+
 If the receiver has a profile, leave out the reflections that it contains (see above). The antenna is an ideal turnstile with shielding against waves from below; `turn`, the phase of its response to left-handed waves,
 decides how much the moisture of the soil changes the phase of the oscillation. If you know the gains of your antenna, give them as `gain = [[-90, -25, -20], ..., [90, 0, -20]]` (elevation, right-handed,
 left-handed [dB]).
