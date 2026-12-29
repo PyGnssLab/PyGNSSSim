@@ -82,7 +82,7 @@ class SignalStrength(Effect):
         value += self.offset
         if self.satellite_sigma > 0.0:
             for j, sat in enumerate(links.satellites):
-                value[links.rows_of_satellite(j)] += self.satellite_sigma * random(sat).normal()
+                value[links.rows_of_satellite(j)] += self.satellite_sigma * random.lasting(sat).normal()
         error = np.zeros(links.shape)
         for j, sat in enumerate(links.satellites):
             rows = links.rows_of_satellite(j)

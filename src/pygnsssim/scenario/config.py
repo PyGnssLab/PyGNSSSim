@@ -202,6 +202,10 @@ class Scenario:
     vary: list = field(default_factory=list)
     #: "basic", "geodetic", "realistic", or "auto": geodetic if the orbits are precise.  Decides which effects are active by default
     level: str = "auto"
+    #: beginning of the campaign, default: ``start``.  Everything in the surroundings that changes with time (tides, moisture, ...) counts from here
+    origin: np.datetime64 | None = None
+    #: number of the day in a campaign (0: no campaign): other noise, but the same satellites, biases and surroundings on every day
+    day: int = 0
     space: Space = field(default_factory=Space)
     products: Products = field(default_factory=Products)
     receivers: list[Receiver] = field(default_factory=list)
@@ -213,6 +217,7 @@ class Scenario:
 
     def __post_init__(self):
         self.start = np.datetime64(self.start, "ns")
+        self.origin = self.start if self.origin is None else np.datetime64(self.origin, "ns")
         self.duration, self.interval = seconds_of(self.duration), seconds_of(self.interval)
         if self.interval <= 0 or self.duration < 0:
             raise ValueError("the interval must be positive and the duration must not be negative")
@@ -250,9 +255,8 @@ class Scenario:
 
     def streams(self, name: str) -> RandomStreams:
         """Random numbers of an effect, or of ``receiver-clock``, ``satellite-clock``, ``ambiguity``, ``motion``, ``imu``, ``products``."""
-        if self.run and (not self.vary or name in self.vary):
-            return RandomStreams(self.seed, ("run", str(self.run), name))
-        return RandomStreams(self.seed, (name,))
+        path = ("run", str(self.run), name) if self.run and (not self.vary or name in self.vary) else (name,)
+        return RandomStreams(self.seed, ("day", str(self.day), *path), path) if self.day else RandomStreams(self.seed, path)
 
     @property
     def epochs(self) -> np.ndarray:
@@ -321,8 +325,8 @@ class Scenario:
 
     def to_dict(self) -> dict:
         """The inverse of :meth:`from_dict`, with all settings."""
-        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "run", "vary", "level")}
-        head["start"] = str(self.start)
+        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "run", "vary", "day", "level")}
+        head["start"], head["origin"] = str(self.start), str(self.origin)
         return {"scenario": head, "space": dataclasses.asdict(self.space), "products": dataclasses.asdict(self.products),
                 "constellation": [{k: v for k, v in dataclasses.asdict(c).items() if v is not None} for c in self.constellations],
                 "platform": [{k: v for k, v in dataclasses.asdict(p).items() if v is not None} for p in self.platforms],

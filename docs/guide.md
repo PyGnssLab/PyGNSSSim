@@ -388,6 +388,53 @@ arcs = reflector_heights(ps.simulate(pier).first.truth)
 print(np.median([a.height for a in arcs]))                                                   # 4.0
 ```
 
+`landscape` looks at the ground in three dimensions: slopes, uneven or ploughed fields, an elevation model, roughness, and areas with another surface. Soil dries after rain:
+
+```toml
+[effects.landscape]
+height = 2.0                                                # of the antenna above the ground at its foot, or a table, or with tides
+
+[effects.landscape.terrain]
+slope = 3.0                                                 # percent, falling towards the aspect
+aspect = 120                                                # degrees
+undulation = { rms = 0.03, length = 3.0, seed = 1 }         # metres
+furrows = { depth = 0.08, spacing = 0.75, azimuth = 20 }    # rows in the direction 20 degrees
+# file = "field.asc"                                        # elevation model: .asc, .xyz, .csv, .npz; origin = [x, y] of the antenna in it
+
+[effects.landscape.ground]
+roughness = 0.01                                            # what is smaller than some centimetres: standard deviation
+length = 0.08                                               # and correlation length [m]
+surface = { kind = "soil", texture = "loam", moisture = { mean = 0.08, pulses = [[200000, 0.25, 3.0]] }, deep = 0.2, scale = 0.05 }
+# rain after 200000 s adds 0.25 m3/m3, which decays within 3 days; 0.2 m3/m3 below, approached within 5 cm
+
+[[effects.landscape.patches]]
+circle = [10, 25, 6]                                        # east, north, radius [m]; or polygon = [[x, y], ...], sector = [from, to, nearest, farthest]
+surface = "fresh water"
+step = -0.3                                                 # its height against the terrain
+```
+
+If the receiver has a profile, leave out the reflections that it contains (see above). The antenna is an ideal turnstile with shielding against waves from below; `turn`, the phase of its response to left-handed waves,
+decides how much the moisture of the soil changes the phase of the oscillation. If you know the gains of your antenna, give them as `gain = [[-90, -25, -20], ..., [90, 0, -20]]` (elevation, right-handed,
+left-handed [dB]).
+
+Weeks and months are simulated day by day, with one observation file for each day:
+
+```bash
+pygnsssim run examples/soil.toml --by-day -o field           # ROOF00XXX_S_20261520000_01D_30S_MO.rnx, ...
+```
+
+Heights, moisture and everything else that changes slowly count from the beginning of the campaign; noise is new on every day. `field/<scenario>_<receiver>_environment.csv` has the true height and moisture over time. In Python:
+
+```python
+from pygnsssim.analysis.reflectometry import reflection_phases
+
+field = {**scenario, "scenario": {**scenario["scenario"], "duration": "90min"},
+         "effects": {"landscape": {"height": 2.0, "terrain": {"slope": 3.0, "aspect": 120}, "ground": {"surface": {"kind": "soil", "moisture": 0.2}}}}}
+truth = ps.simulate(field).first.truth
+truth.links.notes["environment"]["moisture_ground"], truth.links.notes["reflector-height"]    # what a retrieval should find
+phases = reflection_phases(truth, height=2.0)                                                 # amplitude and phase of every arc
+```
+
 ### Products and their errors
 
 The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`, `att` (ORBEX), `ionex`. With `accuracy` these

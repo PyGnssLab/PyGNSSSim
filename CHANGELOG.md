@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.11.0 (2026-12-29)
+
+The ground in three dimensions.
+
+- `landscape`: reflections from a surface with slope, elevation model, undulation, furrows, roughness, and patches with other surfaces, computed as the sum over its cells with both polarisations, shadows and scattered waves.
+- Soil whose moisture changes with time (rain, drying) and depth.
+- Campaigns: `pygnsssim run --by-day` writes one observation file for every day, named after the RINEX convention, and a table of the true height and moisture. `[scenario] origin` is the beginning of everything that changes slowly.
+- `reflection_phases`: amplitude and phase of the oscillation of the strength, for the moisture of soil.
+- Antennas: gradual shielding, measured gains for both polarisations, phase of the response to left-handed waves.
+- Corrected: the permittivity of dry soil with much clay was not a number.
+- Validation against exact solutions, theory and the published relation of phase and moisture: `validation/landscape.py`.
+
 ## 0.10.0 (2026-12-29)
 
 Receivers like real ones.

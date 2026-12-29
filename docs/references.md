@@ -77,6 +77,7 @@ How this list is kept:
 * Loyer S, Banville S, Geng J, Strasser S (2021) Exchanging satellite attitude quaternions for improved GNSS data processing consistency. Advances in Space Research 68(6):2441-2452. doi:10.1016/j.asr.2021.04.049
 * Mao A, Harrison CGA, Dixon TH (1999) Noise in GPS coordinate time series. Journal of Geophysical Research: Solid Earth 104(B2):2797-2816. doi:10.1029/1998JB900033
 * Marut G (2022) RINEX files from low-cost GNSS receivers in Wrocław, Poland; January - March, 2021. Zenodo. doi:10.5281/zenodo.6488497
+* McColl KA, Wang W, Peng B, Akbar R, Short Gianotti DJ, Lu H, Pan M, Entekhabi D (2017) Global characterization of surface soil moisture drydowns. Geophysical Research Letters 44(8):3682-3690. doi:10.1002/2017GL072819
 * Meurer M, Antreich F (2017) Signals and Modulation. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 91-119. doi:10.1007/978-3-319-42928-1_4
 * Montenbruck O, Gill E (2000) Satellite Orbits. Springer. doi:10.1007/978-3-642-58351-3
 * Montenbruck O, Schmid R, Mercier F, Steigenberger P, Noll C, Fatkulin R, Kogure S, Ganeshan AS (2015) GNSS satellite geometry and attitude models. Advances in Space Research 56(6):1015-1029. doi:10.1016/j.asr.2015.06.019
@@ -86,6 +87,7 @@ How this list is kept:
 * Nilsson T, Haas R (2010) Impact of atmospheric turbulence on geodetic very long baseline interferometry. Journal of Geophysical Research: Solid Earth 115(B3), 2009JB006579. doi:10.1029/2009JB006579
 * O'Neill ME (2014) PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. Harvey Mudd College, HMC-CS-2014-0905. <https://www.pcg-random.org/paper.html>
 * Odijk D (2017) Positioning Model. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 605-638. doi:10.1007/978-3-319-42928-1_21
+* Olson DR (2021) A series approximation to the Kirchhoff integral for Gaussian and exponential roughness covariance functions. <https://arxiv.org/abs/2106.08287>
 * Pavlis NK, Holmes SA, Kenyon SC, Factor JK (2012) The development and evaluation of the Earth Gravitational Model 2008 (EGM2008). Journal of Geophysical Research: Solid Earth 117(B4), 2011JB008916. doi:10.1029/2011JB008916
 * Picone JM, Hedin AE, Drob DP, Aikin AC (2002) NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues. Journal of Geophysical Research: Space Physics 107(A12), 1468, 2002JA009430. doi:10.1029/2002JA009430
 * Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
@@ -101,6 +103,7 @@ How this list is kept:
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
 * Sieradzki R, Paziewski J (2025) The low-cost zero-baseline GNSS dataset collected with different antennas. Zenodo. doi:10.5281/zenodo.15789590
 * Takasu T (2013) RTKLIB ver. 2.4.2 Manual, April 29, 2013. <https://github.com/tomojitakasu/RTKLIB/blob/master/doc/manual_2.4.2.pdf>
+* Thorsos EI (1988) The validity of the Kirchhoff approximation for rough surface scattering using a Gaussian roughness spectrum. The Journal of the Acoustical Society of America 83(1):78-92. doi:10.1121/1.396188
 * Treuhaft RN, Lanyi GE (1986) The Effect of the Dynamic Wet Troposphere on VLBI Measurements. TDA Progress Report 42-84 (October-December 1985), Jet Propulsion Laboratory, 1-17. <https://ipnpr.jpl.nasa.gov/progress_report/42-84/84A.PDF>
 * Treuhaft RN, Lanyi GE (1987) The effect of the dynamic wet troposphere on radio interferometric measurements. Radio Science 22(2):251-265. doi:10.1029/RS022i002p00251
 * Vallado D, Crawford P, Hujsak R, Kelso TS (2006) Revisiting Spacetrack Report #3. AIAA/AAS Astrodynamics Specialist Conference and Exhibit. doi:10.2514/6.2006-6753

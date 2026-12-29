@@ -1,0 +1,39 @@
+# A field with rain, seen by a low-cost receiver on a pole: ten days, one observation file for each.
+# pygnsssim run examples/soil.toml --by-day -o field        (about a minute for a day and processor; downloads the broadcast ephemerides)
+[scenario]
+name = "field"
+start = 2026-06-01T00:00:00
+duration = 863970
+interval = 30
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "SOIL"
+position = [39.9, 32.8, 900.0]
+elevation_mask = 4
+profile = "low-cost"
+signals = { G = ["1C", "2L"], E = ["1C", "7Q"] }
+
+[effects.multipath-random]              # the reflections are computed below
+enabled = false
+
+[effects.signal-strength]
+slow = false
+
+[effects.landscape]
+height = 2.0
+
+[effects.landscape.terrain]
+slope = 2.0
+aspect = 120
+undulation = { rms = 0.03, length = 3.0, seed = 1 }
+
+[effects.landscape.ground]
+roughness = 0.01
+length = 0.08
+# 8 % of water; rain on the third day adds 25 %, which dries within three days, and a smaller one follows
+surface = { kind = "soil", texture = "loam", moisture = { mean = 0.08, pulses = [[194400, 0.25, 3.0], [604800, 0.12, 3.0]] } }

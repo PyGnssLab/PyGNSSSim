@@ -75,10 +75,19 @@ def _normal_to(direction: np.ndarray, other: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Antenna:
-    """A turnstile that receives right-handed waves from its zenith fully and left-handed ones not at all; ``pattern``: exponent of the gain, ``shielding`` [dB]."""
+    """A turnstile that receives right-handed waves from its zenith fully and left-handed ones not at all; ``pattern``: exponent of the gain, ``shielding`` [dB].
+
+    ``transition`` [deg]: the shielding against waves from below begins gradually between this angle above and below the horizon of the antenna.  ``table``: measured
+    gains in place of all this, rows (elevation [deg], gain for right-handed, for left-handed waves [dB]) with ascending elevations from -90 to 90; only differences
+    count.
+    """
 
     pattern: float = 1.0
     shielding: float = 10.0
+    transition: float = 0.0
+    table: tuple | None = None
+    #: phase [deg] of the response to left-handed waves against that of an ideal turnstile
+    turn: float = 0.0
 
     def response(self, field: np.ndarray, travel: np.ndarray, frame: np.ndarray | None = None) -> np.ndarray:
         """Complex response (n,) to waves with the ``field`` (n, 3) that travel in the direction ``travel`` (n, 3), both in east, north, up.
@@ -90,12 +99,27 @@ class Antenna:
             polarisation, up = np.broadcast_to(np.array([1j, 1.0, 0.0]) / np.sqrt(2.0), travel.shape), -travel[:, 2]
         else:
             polarisation, up = (frame[:, :, 0] + 1j * frame[:, :, 1]) / np.sqrt(2.0), np.sum(travel * frame[:, :, 2], axis=1)
-        shield = 10.0 ** (-self.shielding / 20.0)
-        shape = np.maximum((1.0 + up) / 2.0, 1e-9) ** (self.pattern - 1.0)
         total = np.zeros(len(travel), dtype=complex)
-        for wave, gain in zip(circular(across, travel), (shape * np.where(up >= 0.0, 1.0, shield), shield), strict=True):
+        right, left = self._gains(up)
+        if self.turn != 0.0:
+            left = left * np.exp(1j * np.radians(self.turn))
+        for wave, gain in zip(circular(across, travel), (right, left), strict=True):
             total += np.sum(field * np.conj(wave), axis=1) * np.sum(wave * polarisation, axis=1) * gain
         return total
+
+    def _gains(self, up: np.ndarray) -> tuple:
+        """Factors for right- and left-handed waves from the elevation with the sine ``up``, besides the polarisation of a turnstile."""
+        if self.table is not None:
+            rows = np.asarray(self.table, dtype=float)
+            e = np.degrees(np.arcsin(np.clip(up, -1.0, 1.0)))
+            right, left = (10.0 ** (np.interp(e, rows[:, 0], rows[:, i]) / 20.0) for i in (1, 2))
+            return right / np.maximum((1.0 + up) / 2.0, 1e-3), left / np.maximum((1.0 - up) / 2.0, 1e-3)
+        shield = 10.0 ** (-self.shielding / 20.0)
+        shape = np.maximum((1.0 + up) / 2.0, 1e-9) ** (self.pattern - 1.0)
+        if self.transition <= 0.0:
+            return shape * np.where(up >= 0.0, 1.0, shield), shield
+        x = np.clip(0.5 + 0.5 * np.degrees(np.arcsin(np.clip(up, -1.0, 1.0))) / self.transition, 0.0, 1.0)
+        return shape * (shield + (1.0 - shield) * x * x * (3.0 - 2.0 * x)), shield
 
 
 def reflect(direction: np.ndarray, faces: list[tuple], wavelength: np.ndarray, antenna: Antenna, frame: np.ndarray | None = None) -> np.ndarray:

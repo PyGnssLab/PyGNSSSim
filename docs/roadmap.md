@@ -12,8 +12,8 @@
 | 0.8 | faults, interference at the level of observations, corrections of HAS and SBAS | an integrity experiment works | done |
 | 0.9 | I/Q sample files for software receivers | GNSS-SDR tracks the signals and computes the position | done |
 | 0.10 | receivers adjusted to the observations of real ones | another day of the same receiver has the same errors | done |
-| 0.11 | ground-based reflectometry in three dimensions: terrain, soil | a sum over the surface agrees with exact solutions | next |
-| 0.12 | sea: coasts, waves, tides, surges, ships and structures | | planned |
+| 0.11 | ground-based reflectometry in three dimensions: terrain, soil | a sum over the surface agrees with exact solutions | done |
+| 0.12 | sea: coasts, waves, tides, surges, ships and structures | | next |
 | 0.13 | vegetation, snow and sea ice that change over months | | planned |
 
 Not planned: transmission of signals by radio, spaceborne reflectometry (GNSS-R), encrypted signals.

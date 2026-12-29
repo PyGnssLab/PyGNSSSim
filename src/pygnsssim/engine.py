@@ -123,6 +123,9 @@ class Simulation:
             out.append(write_rinex_obs(data.observations, folder / f"{stem}.rnx", version, f"pygnsssim {__version__}", "PyGNSSLab"))
             if truth != "none":
                 out.append(data.truth.write(folder / f"{stem}_truth.{truth}"))
+            table = data.truth.links.notes.get("environment")
+            if table:
+                out.append(write_environment(folder / f"{stem}_environment.csv", data.truth.links.epochs, table))
         for name, body in self.platforms.items():
             out.append(body.write(folder / f"{self.scenario.name}_{name}_motion.csv"))
             if body.imu is not None:
@@ -176,6 +179,19 @@ class Simulation:
                 hdop = np.nan_to_num(sky(links).hdop, nan=99.9)
                 out.append(files.write_nmea(folder / f"{stem}.nmea", links.epochs, links.receiver_xyz, links.receiver_velocity, used, hdop))
         return out
+
+
+def write_environment(path, epochs, table: dict, every: float = 300.0) -> Path:
+    """The surroundings as they were simulated (heights, moisture, ...), a row for at least ``every`` seconds."""
+    seconds = (epochs - epochs[0]).astype("timedelta64[ns]").astype(np.int64) / 1e9
+    step = float(np.median(np.diff(seconds))) if seconds.size > 1 else every
+    rows = np.arange(0, seconds.size, max(int(round(every / step)), 1))
+    time = np.datetime_as_string(epochs[rows], unit="s")
+    with open(path, "w", encoding="ascii") as fh:
+        fh.write("# SIMULATED, NOT MEASURED; GPS time\n" + ",".join(["time", *table]) + "\n")
+        for k, t in zip(rows, time, strict=True):
+            fh.write(t + "," + ",".join(f"{table[n][k]:.5g}" for n in table) + "\n")
+    return Path(path)
 
 
 def simulate(scenario, without: tuple[str, ...] = (), world: World | None = None) -> Simulation:

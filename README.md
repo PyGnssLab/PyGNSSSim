@@ -49,7 +49,8 @@ without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # eve
 * satellites from broadcast ephemerides or from precise orbits and clocks of a real day
 * digital samples (I/Q) of GPS L1 C/A and Galileo E1 with their navigation messages for software receivers
 * faults of satellites, interference and false signals in the observations; integrity monitoring with protection levels; corrections of the Galileo High Accuracy Service and SBAS
-* cities: hidden, reflected and diffracted signals between buildings from a map, random channels of vehicles; ground-based reflectometry (GNSS-IR)
+* cities: hidden, reflected and diffracted signals between buildings from a map, random channels of vehicles
+* ground-based reflectometry (GNSS-IR): surfaces in three dimensions with slopes, elevation models, furrows and roughness, soil that dries after rain, tides, snow; campaigns over months
 * own constellations: Walker patterns, elements, two-line elements, almanacs; numerical propagation of the orbits; own signals; coverage of the Earth
 * receivers at rest, in orbit, or on a path from points, CSV, NMEA, GPX or KML files; cars, aircraft, multicopters, ships and pedestrians on a route
 * platforms with several antennas, lever arms, attitude and an inertial measurement unit
