@@ -323,7 +323,61 @@ s = sky(sim.first.truth.links)
 print(s.total.min(), s.pdop.mean())
 ```
 
-## 7. Experiments
+## 7. Own constellations and receivers in orbit
+
+A `[[constellation]]` adds satellites that do not exist (yet). Its letter must differ from those in `[space] systems`; the letter L is free in the file formats. More than 99 satellites need several letters.
+
+```toml
+[space]
+systems = "GE"                          # or "" for the own satellites alone
+
+[[constellation]]
+system = "LMN"
+name = "low orbits"
+walker = { total = 240, planes = 12, phasing = 1, inclination = 55, altitude = 1000e3 }
+forces = { degree = 20, drag = 0.02 }   # motion = "numerical" (default), "j2" or "kepler"
+clock = "BEIDOU-3M-CAST"                # stability of this type, or { h0 = 1e-22, h2 = 1e-30 }, or "none"
+
+[[constellation.signals]]
+band = "1"                              # observation codes C1C, L1C, ...
+mode = "C"
+frequency = 1575.42e6
+modulation = "BPSK(1)"                  # "BOC(1,1)", "MBOC", "AltBOC"
+power = 5.0                             # EIRP [dBW]
+
+[[constellation.signals]]
+band = "5"
+mode = "Q"
+frequency = 1176.45e6
+modulation = "BPSK(10)"
+power = 5.0
+```
+
+In place of `walker`: `elements = [[a, e, i, node, perigee, mean anomaly], ...]` (metres, degrees), `tle = "file.tle"` (needs the package sgp4), or `almanac = "file.alm"` with the letter G for GPS on
+any date.
+
+```python
+from pygnsssim.analysis.coverage import coverage
+
+low = {**scenario, "space": {"systems": ""}, "effects": {"ionosphere": {"enabled": False}}, "constellation": [{
+    "system": "L", "walker": {"total": 72, "planes": 6, "phasing": 1, "inclination": 60, "altitude": 1200e3},
+    "signals": [{"band": "1", "mode": "C", "frequency": 1575.42e6}, {"band": "5", "mode": "Q", "frequency": 1176.45e6, "modulation": "BPSK(10)"}]}]}
+leo = ps.simulate(low)
+print(coverage(leo.world.orbits, leo.world.satellites, leo.scenario.epochs[::20], step=30).summary())
+```
+
+`pygnsssim coverage scenario.toml` prints the same table. The thin-layer models of the ionosphere are made for satellites far above it; for low satellites use `model = "nequick"`, which integrates the electron density up to
+the satellite.
+
+A receiver on a satellite has an `orbit` with the same settings in place of a position. Its antenna looks upwards; a negative mask includes satellites below its horizon as long as the Earth does not hide them.
+
+```python
+sat = {"name": "SAT", "elevation_mask": -20, "orbit": {"elements": [[6878137, 0.001, 97.4, 20, 0, 0]]}}
+above = ps.simulate({**scenario, "receiver": [sat], "effects": {"ionosphere": {"enabled": False}}})
+print(above.first.truth.links.geodetic[2][0])                     # height [m]
+```
+
+## 8. Experiments
 
 ### Repetitions and parameter studies
 
@@ -368,7 +422,7 @@ print(series.fit(steps=["2017-06-01"]).summary())
 
 The [notebooks](../notebooks) show these tools step by step.
 
-## 8. Own effects
+## 9. Own effects
 
 An effect is a class with a name. It gets the table of all [links](../src/pygnsssim/links.py) (elevation, azimuth, time, position, frequency, ...) and returns what it adds.
 

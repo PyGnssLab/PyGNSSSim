@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pygnsssim"
-version = "0.5.0"
+version = "0.6.0"
 description = "GNSS simulator: observations and matching products at the level of precise point positioning, with every effect kept apart"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,12 +22,14 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.26",
+    "pyerfa>=2.0",
     "pygnsslab @ git+https://github.com/PyGnssLab/pygnsslab.git",
 ]
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.7"]
-dev = ["pytest>=7", "pytest-xdist>=3", "ruff>=0.5", "matplotlib>=3.7", "pyrtcm>=1.1"]
+tle = ["sgp4>=2.20"]
+dev = ["pytest>=7", "pytest-xdist>=3", "ruff>=0.5", "matplotlib>=3.7", "pyrtcm>=1.1", "sgp4>=2.20"]
 
 [project.scripts]
 pygnsssim = "pygnsssim.cli:main"
@@ -41,6 +43,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "pygnsssim.scenario" = ["library/*.toml"]
+"pygnsssim.space" = ["egm2008.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

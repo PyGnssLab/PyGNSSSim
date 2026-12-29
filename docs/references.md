@@ -33,6 +33,7 @@ How this list is kept:
 
 ## Books, papers and reports
 
+* Ashby N (2003) Relativity in the Global Positioning System. Living Reviews in Relativity 6:1. doi:10.12942/lrr-2003-1
 * Bar-Shalom Y, Li XR, Kirubarajan T (2002) Estimation with Applications to Tracking and Navigation. Wiley. doi:10.1002/0471221279
 * Betz JW, Kolodziejski KR (2009a) Generalized Theory of Code Tracking with an Early-Late Discriminator Part I: Lower Bound and Coherent Processing. IEEE Transactions on Aerospace and Electronic Systems 45(4):1538-1556. doi:10.1109/TAES.2009.5310316
 * Betz JW, Kolodziejski KR (2009b) Generalized Theory of Code Tracking with an Early-Late Discriminator Part II: Noncoherent Processing and Numerical Results. IEEE Transactions on Aerospace and Electronic Systems 45(4):1557-1564. doi:10.1109/TAES.2009.5310317
@@ -64,6 +65,7 @@ How this list is kept:
 * Loyer S, Banville S, Geng J, Strasser S (2021) Exchanging satellite attitude quaternions for improved GNSS data processing consistency. Advances in Space Research 68(6):2441-2452. doi:10.1016/j.asr.2021.04.049
 * Mao A, Harrison CGA, Dixon TH (1999) Noise in GPS coordinate time series. Journal of Geophysical Research: Solid Earth 104(B2):2797-2816. doi:10.1029/1998JB900033
 * Meurer M, Antreich F (2017) Signals and Modulation. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 91-119. doi:10.1007/978-3-319-42928-1_4
+* Montenbruck O, Gill E (2000) Satellite Orbits. Springer. doi:10.1007/978-3-642-58351-3
 * Montenbruck O, Schmid R, Mercier F, Steigenberger P, Noll C, Fatkulin R, Kogure S, Ganeshan AS (2015) GNSS satellite geometry and attitude models. Advances in Space Research 56(6):1015-1029. doi:10.1016/j.asr.2015.06.019
 * Niell AE (1996) Global mapping functions for the atmosphere delay at radio wavelengths. Journal of Geophysical Research: Solid Earth 101(B2):3227-3246. doi:10.1029/95JB03048
 * Nievinski FG, Larson KM (2014a) An open source GPS multipath simulator in Matlab/Octave. GPS Solutions 18(3):473-481. doi:10.1007/s10291-014-0370-z
@@ -71,6 +73,8 @@ How this list is kept:
 * Nilsson T, Haas R (2010) Impact of atmospheric turbulence on geodetic very long baseline interferometry. Journal of Geophysical Research: Solid Earth 115(B3), 2009JB006579. doi:10.1029/2009JB006579
 * O'Neill ME (2014) PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. Harvey Mudd College, HMC-CS-2014-0905. <https://www.pcg-random.org/paper.html>
 * Odijk D (2017) Positioning Model. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 605-638. doi:10.1007/978-3-319-42928-1_21
+* Pavlis NK, Holmes SA, Kenyon SC, Factor JK (2012) The development and evaluation of the Earth Gravitational Model 2008 (EGM2008). Journal of Geophysical Research: Solid Earth 117(B4), 2011JB008916. doi:10.1029/2011JB008916
+* Picone JM, Hedin AE, Drob DP, Aikin AC (2002) NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues. Journal of Geophysical Research: Space Physics 107(A12), 1468, 2002JA009430. doi:10.1029/2002JA009430
 * Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
 * Pullen S, Park YS, Enge P (2009) Impact and mitigation of ionospheric anomalies on ground-based augmentation of GNSS. Radio Science 44(1), 2008RS004084. doi:10.1029/2008RS004084
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
@@ -80,7 +84,9 @@ How this list is kept:
 * Takasu T (2013) RTKLIB ver. 2.4.2 Manual, April 29, 2013. <https://github.com/tomojitakasu/RTKLIB/blob/master/doc/manual_2.4.2.pdf>
 * Treuhaft RN, Lanyi GE (1986) The Effect of the Dynamic Wet Troposphere on VLBI Measurements. TDA Progress Report 42-84 (October-December 1985), Jet Propulsion Laboratory, 1-17. <https://ipnpr.jpl.nasa.gov/progress_report/42-84/84A.PDF>
 * Treuhaft RN, Lanyi GE (1987) The effect of the dynamic wet troposphere on radio interferometric measurements. Radio Science 22(2):251-265. doi:10.1029/RS022i002p00251
+* Vallado D, Crawford P, Hujsak R, Kelso TS (2006) Revisiting Spacetrack Report #3. AIAA/AAS Astrodynamics Specialist Conference and Exhibit. doi:10.2514/6.2006-6753
 * Van Dierendonck AJ, Fenton P, Ford T (1992) Theory and Performance of Narrow Correlator Spacing in a GPS Receiver. Navigation 39(3):265-283. doi:10.1002/j.2161-4296.1992.tb02276.x
+* Walker JG (1984) Satellite constellations. Journal of the British Interplanetary Society 37:559-571. Not consulted itself; standard source of the name and the notation
 * Wang T, Yao Z, Lu M (2020) Mesh topology based clock synchronization technique for pseudolite systems. NAVIGATION 67(3):619-632. doi:10.1002/navi.383
 * Wanninger L (2012) Carrier-phase inter-frequency biases of GLONASS receivers. Journal of Geodesy 86(2):139-148. doi:10.1007/s00190-011-0502-y
 * Wanninger L, Beer S (2015) BeiDou satellite-induced code pseudorange variations: diagnosis and therapy. GPS Solutions 19(4):639-648. doi:10.1007/s10291-014-0423-3
@@ -94,5 +100,9 @@ How this list is kept:
 
 * pygnsslab: orbits, atmosphere models, file formats and all positioning engines. <https://github.com/PyGnssLab/pygnsslab>
 * pyrtcm: decoder of RTCM 3 messages in the tests. <https://github.com/semuconsulting/pyrtcm>
+* ERFA (pyerfa): official routines of precession, nutation and Earth rotation. <https://github.com/liberfa/pyerfa>
+* brahe: independent propagation of orbits in the tests; source of the table of EGM2008. <https://github.com/duncaneddy/brahe>
+* satkit: NRLMSISE-00, with which the density table was computed. <https://github.com/ssmichael1/satkit>
+* sgp4: propagation of two-line elements. <https://github.com/brandon-rhodes/python-sgp4>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)

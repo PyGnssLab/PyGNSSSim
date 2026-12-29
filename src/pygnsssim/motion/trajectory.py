@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 from pygnsslab import gtime
-from pygnsslab.constants import WGS84_A, WGS84_E2
+from pygnsslab.constants import OMEGA_EARTH, WGS84_A, WGS84_E2
 from pygnsslab.coords import ecef_to_geodetic, geodetic_to_ecef
 
 
@@ -34,6 +34,29 @@ class Static:
     def state(self, seconds) -> tuple[np.ndarray, np.ndarray]:
         n = np.atleast_1d(seconds).size
         return np.tile(self.xyz, (n, 1)), np.zeros((n, 3))
+
+
+class OrbitPath:
+    """The path of a satellite that carries a receiver; the antenna looks away from the Earth, its mark points in the direction of motion."""
+
+    def __init__(self, table, start):
+        self._table, self._start = table, np.datetime64(start, "ns")
+
+    def state(self, seconds) -> tuple[np.ndarray, np.ndarray]:
+        s = np.atleast_1d(np.asarray(seconds, dtype=float))
+        xyz, _, velocity = self._table.state(self._table.satellites[:1] * s.size, self._start, s, velocity=True)
+        if not np.isfinite(xyz).all():
+            raise ValueError("the orbit of the receiver does not cover the scenario")
+        return xyz, velocity
+
+    def axes(self, seconds) -> np.ndarray:
+        """Forward, right, down (towards the Earth) as columns, Earth-fixed (n, 3, 3)."""
+        xyz, velocity = self.state(seconds)
+        down = -xyz / np.linalg.norm(xyz, axis=1)[:, None]
+        inertial = velocity + np.cross([0.0, 0.0, OMEGA_EARTH], xyz)
+        right = np.cross(down, inertial)
+        right /= np.linalg.norm(right, axis=1)[:, None]
+        return np.stack([np.cross(right, down), right, down], axis=2)
 
 
 class CubicSpline:

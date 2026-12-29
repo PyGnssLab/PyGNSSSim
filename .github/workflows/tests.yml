@@ -20,6 +20,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq rtklib
       - name: Install
         run: pip install -e ".[dev]" scipy
+      - name: Install an independent propagator
+        run: pip install --only-binary :all: brahe || true
       - name: Style
         run: ruff check src tests docs validation
       - name: Test

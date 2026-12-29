@@ -17,13 +17,15 @@ Full entries: ``docs/references.md``.
 from __future__ import annotations
 
 import numpy as np
-from pygnsslab.constants import OMEGA_EARTH, C
+from pygnsslab.constants import OMEGA_EARTH, WGS84_A, C
 from pygnsslab.gnss import frequency as carrier_frequency
 
 from .links import Links
 
 #: half of the time over which the rates are formed [s]: short enough for vehicles, long enough for the resolution of numbers
 RATE_STEP = 5e-3
+#: height below which signals between satellites are taken as hidden by the Earth and its atmosphere [m]
+GRAZE = 60e3
 #: first guess of the travel time [s]
 _TAU = 0.075
 
@@ -45,7 +47,8 @@ def _travel_time(pos, vel, receiver) -> np.ndarray:
 
 def observe(orbits, satellites: list[str], signals: dict[str, list[str]], epochs: np.ndarray, clock_offset: np.ndarray,
             position, receiver: str = "", mask: float = 0.0, channels: dict[str, int] | None = None) -> tuple[Links, Links, Links]:
-    """Tables of all satellites above the elevation ``mask`` [rad].
+    """Tables of all satellites above the elevation ``mask`` [rad].  From a receiver in orbit satellites below its horizon can be seen (negative mask); those
+    whose signal passes the Earth below the height :data:`GRAZE` are hidden.
 
     Parameters
     ----------
@@ -89,6 +92,11 @@ def observe(orbits, satellites: list[str], signals: dict[str, list[str]], epochs
         good = np.isfinite(distance + clk).reshape(3, -1).all(axis=0)
         d = pos[: use.size] - ear[0][k]
         good &= np.arcsin(d @ up / distance[: use.size]) >= mask
+        if mask < 0.0:
+            u = d / distance[: use.size][:, None]
+            along = u @ ear[0][k]
+            nearest = np.linalg.norm(ear[0][k] - along[:, None] * u, axis=1)                               # of the line of sight to the centre of the Earth
+            good &= (along > 0.0) | (nearest > WGS84_A + GRAZE)
         for i in range(3):
             s = slice(i * use.size, (i + 1) * use.size)
             parts[i].append((pos[s][good], vel[s][good], clk[s][good], distance[s][good]))

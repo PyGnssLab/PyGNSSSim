@@ -44,7 +44,7 @@ class ProductSet:
         """Write the files that the scenario names."""
         folder, scenario = Path(folder), self.world.scenario
         stem, names, out = scenario.name, self.world.satellites, []
-        precise = getattr(self.world.orbits, "reference_point", "COM") == "COM"
+        precise = getattr(self.world.orbits, "reference_point", "COM") == "COM" or not scenario.space.systems                # only own satellites
         for kind in self.config.files:
             path = folder / f"{stem}.{ {'att': 'obx', 'ionex': 'inx'}.get(kind, kind)}"
             if kind in ("sp3", "clk", "bia") and not precise:

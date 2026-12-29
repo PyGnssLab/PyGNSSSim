@@ -71,6 +71,8 @@ class Ionosphere(Effect):
         self.model, self.scale, self.coefficients = model, float(scale), coefficients
 
     def prepare(self, world, receiver) -> None:
+        if receiver.orbit is not None and self.model in ("klobuchar", "ionex"):
+            raise ValueError(f"ionosphere: {self.model!r} is a thin layer below a receiver in orbit; use model = \"nequick\", or enabled = false")
         if self.model == "klobuchar":
             self._coefficients = world.klobuchar()
         elif self.model == "ionex":

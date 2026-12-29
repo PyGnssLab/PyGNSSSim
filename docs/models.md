@@ -7,6 +7,12 @@ Which model stands behind which effect, where it is implemented, and how it was 
 |---|---|---|---|---|
 | geometry, Sagnac effect | light-time equation, rotation of the Earth during the travel time | IS-GPS-200N, 20.3.3.4.3.3 | `geometry.py` | the same distance computed in an inertial frame, 1 µm (`tests/test_geometry.py`) |
 | satellite orbits and clocks | broadcast ephemerides; precise orbits and clocks | IS-GPS-200N; Galileo OS SIS ICD (2023); Hilla (2016) | pygnsslab | broadcast against precise orbits; RTKLIB |
+| own constellations | Walker patterns, elements, two-line elements (SGP4), almanac of GPS | Walker (1984); Vallado et al. (2006); IS-GPS-200N, 20.3.3.5.2.1 | `space/constellation.py`, sgp4 | almanac and SGP4 against broadcast ephemerides |
+| propagation of orbits | EGM2008 up to degree 50, Sun and Moon, sunlight with shadow, drag, relativity; Adams method of the tenth order | Montenbruck and Gill (2000); Pavlis et al. (2012); Picone et al. (2002); Petit and Luzum (2010), 6.1, 10.3 | `space/propagation.py` | brahe: some millimetres after a day; real GPS satellites; closed forms of every force |
+| celestial and Earth-fixed frame | IAU 2006/2000A, Earth rotation angle, polar motion | Petit and Luzum (2010), chapter 5 | `space/frames.py`, ERFA | official routine |
+| own signals | link budget with constant power in all directions | Kaplan and Hegarty (2017); Meurer and Antreich (2017) | `signals/custom.py` | strength against distance |
+| `receiver-relativity` | rate of a clock in orbit against one on the geoid | Ashby (2003); Petit and Luzum (2010), table 1.1 | `propagation/relativity.py` | closed form for a circular orbit |
+| coverage | visible satellites and DOP values on a grid | Odijk (2017) | `analysis/coverage.py` | the same numbers for one receiver |
 | `relativistic-clock` | $-2\,\mathbf r\cdot\mathbf v/c^2$ | IS-GPS-200N, 20.3.3.3.3.1 | `geometry.py` | $F e\sqrt{A}\sin E$ of the same document, 0.05 ns |
 | `group-delay` | TGD, BGD, ISC of the broadcast message | IS-GPS-200N, 20.3.3.3.3.2 and 30.3.3.3.1.1; Galileo OS SIS ICD | `space/delays.py`, pygnsslab | positions with single frequencies, 0.1 mm |
 | `shapiro` | delay in the gravity field of the Earth | Petit and Luzum (2010), eq. 11.17 | `propagation/relativity.py` | closed form at the zenith; positions with and without it |
@@ -62,6 +68,8 @@ Which model stands behind which effect, where it is implemented, and how it was 
 * **Signal strength.** The model `simple` is about right for L1 C/A. The model `geodetic` has a curve for every signal; the makes of receivers differ by some dB around it.
 * **Shielding of the antenna.** 10 dB against left-handed waves and waves from below in `multipath` is a choice, not a measured value of an antenna.
 * **Telephones.** Four models on an open roof. In a hand, a pocket or between houses the errors are larger (`scale`). How long an interruption of the phase lasts (5 s) is a choice.
+* **Own satellites.** The antenna of the receiver in the link budget is a typical patch antenna (4 dBi at the zenith, -4 dBi at 10°), the noise temperature 400 K. The density of the atmosphere is that of mean solar
+  activity; `density` scales it.
 * **Vehicles.** Speeds, accelerations, lean and the movements of a ship are choices for typical vehicles; all can be changed.
 * **Low-cost receivers.** The profile `low-cost` was not adjusted to a real receiver. Its numbers lie between those of a geodetic receiver and a telephone.
 * **Turbulence.** The constant is the average of several years at Goldstone, California: a daily scatter of 1.67 ± 0.73 cm of the zenith delay (Treuhaft and Lanyi, 1986).

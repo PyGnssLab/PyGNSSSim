@@ -55,6 +55,8 @@ NOISE: dict[str, tuple[float, float, float, float]] = {
     "E1C": (2.63, 1.00, 1.10, 1.10), "E5Q": (2.50, 1.25, 0.69, 1.05), "E7Q": (2.74, 1.25, 0.72, 1.05), "E8Q": (3.49, 2.00, 0.69, 1.15),
     "C2I": (3.02, 0.70, 1.64, 0.75), "C6I": (2.59, 1.05, 0.59, 1.05), "C1P": (2.98, 0.90, 1.21, 1.00), "C5P": (2.89, 1.30, 0.73, 1.10),
 }
+#: signals whose strength follows from a link budget: those of own constellations, see :mod:`pygnsssim.signals.custom`
+LINKS: dict = {}
 #: for bands without a measured signal
 _SIMILAR = {"G1": "G1C", "G2": "G2L", "G5": "G5Q", "E1": "E1C", "E5": "E5Q", "E7": "E7Q", "E8": "E8Q", "E6": "E6C", "C1": "C1P", "C2": "C2I", "C5": "C5P",
             "C6": "C6I", "C7": "C7D", "C8": "E8Q", "R1": "R1C", "R2": "R2C", "R3": "R3Q", "R4": "G1C", "R6": "G2L", "J1": "G1C", "J2": "G2L", "J5": "G5Q", "J6": "E6C",

@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from . import __version__
 
 TEMPLATE = '''# A simulation of pygnsssim; docs/guide.md explains all settings.
@@ -84,6 +86,10 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--mask", type=float, default=10.0, help="elevation mask [deg]")
     q.add_argument("--nav", default="auto", help="navigation file (default: download)")
     q.add_argument("--session", type=float, help="find the best time for a session of so many minutes")
+    q = scenario("coverage", "visible satellites and DOP values of the constellations of a scenario all over the Earth")
+    q.add_argument("--mask", type=float, default=10.0, help="elevation mask [deg]")
+    q.add_argument("--grid", type=float, default=15.0, help="step in latitude and longitude [deg]")
+    q.add_argument("--epochs", type=int, default=24, help="number of epochs, spread over the scenario")
     sub.add_parser("effects", help="list all effects and their options")
     q = sub.add_parser("new", help="write an example scenario")
     q.add_argument("path", nargs="?", default="scenario.toml")
@@ -183,6 +189,14 @@ def _run(args) -> int:
     scenario = Scenario.read(args.scenario)
     if args.seed is not None:
         scenario.seed = args.seed
+    if args.command == "coverage":
+        from .analysis.coverage import coverage
+        from .world import World
+
+        world, epochs = World(scenario), scenario.epochs
+        chosen = epochs[np.unique(np.linspace(0, epochs.size - 1, min(args.epochs, epochs.size)).astype(int))]
+        print(coverage(world.orbits, world.satellites, chosen, args.grid, args.mask).summary())
+        return 0
     if args.command in ("study", "dataset"):
         return _experiment(args, scenario)
     result = simulate(scenario, tuple(args.without))
