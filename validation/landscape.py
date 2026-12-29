@@ -8,7 +8,7 @@
 4. Phase and amplitude of the oscillation of the strength against the moisture of bare soil.  The program gnssrefl uses 1.48 % of the volume for one degree, found with
    choke ring antennas.  The antenna here was computed from its construction and not adjusted to this number; other antennas give other relations.
 5. A field with rain: eight days with a low-cost receiver on uneven ground.  The moisture is computed from the strengths in the files, in steps of 1 dB, with the
-   relation that part 4 gives for this antenna and soil, 0.98 % for one degree, and compared with the simulated one.
+   relation that part 4 gives for this antenna and soil, 1.08 % for one degree, and compared with the simulated one.
 """
 
 import warnings
@@ -171,7 +171,7 @@ def field(pool) -> None:
     # the first two days are dry: they give the zero of every track, as in practice
     zero = {k: np.angle(np.mean([np.exp(1j * np.radians(r[0][k])) for r in results[:2]])) for k in tracks}
     change = np.array([[np.degrees(np.angle(np.exp(1j * (np.radians(r[0][k]) - zero[k])))) for k in tracks] for r in results])
-    found, true = 0.08 + 0.0098 * np.median(change, axis=1), np.array([r[1] for r in results])
+    found, true = 0.08 + 0.0108 * np.median(change, axis=1), np.array([r[1] for r in results])
     print(f"5. Eight days of a field, rain in the morning of the third, {len(tracks)} tracks of GPS L2C and Galileo E5b, strengths in steps of 1 dB")
     print("   true moisture of the day   " + " ".join(f"{v:.3f}" for v in true))
     print("   from the phases            " + " ".join(f"{v:.3f}" for v in found))

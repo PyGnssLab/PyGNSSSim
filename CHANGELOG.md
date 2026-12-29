@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.14.1 (2026-12-29)
+
+The computed antennas against measurements. Results of `landscape` change a little.
+
+- The metal patches of the antennas are part of the computation, not only the ground plane. With this the phases of `geodetic` agree with the calibration of the same antenna by the IGS within 0.2 to 0.35 mm above 10 degrees (0.4 to 0.5 mm before), and the amplitudes of the reflections from the sea come closer to those of a real station.
+- Moisture of soil turns the phase by one degree for about 1.1 % of water (1.0 before), and the oscillation becomes weaker by a fifth from dry to wet soil (a third before).
+- Heights above the sea are moved by 2 to 4 cm less than before for low satellites. They are still not confirmed by real stations with this antenna and probably moved too far; the documentation says so now. What was varied, and what the heights depend on, is in `validation/antennas.py`. Nothing was adjusted to these heights.
+- Corrected in the documentation: a published comparison with levelling was named as support for the size of the errors of heights. It does not give their sign and is no evidence.
+- Corrected in the documentation: the level of the sea in the comparison at Brest comes from the reflections themselves.
+
 ## 0.14.0 (2026-12-29)
 
 Antennas that are computed, not adjusted. Results of `landscape` change: data for reflectometry should be simulated again.

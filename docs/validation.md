@@ -190,21 +190,27 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 * **Edges.** Where the surface ends, the wave follows Fresnel's integral: one half (0.46 to 0.58 from cells of finite size) if it ends at the point of reflection, 1.14 to 1.19 (theory 1.16) somewhat behind it.
 * **Roughness.** 1, 2 and 3 cm of roughness, once as relief of small cells and once as roughness of large ones: the mean waves agree with each other and with theory, for 3 cm at 40° 0.48, 0.41 and 0.44, and so does
   the scattered power, 0.81 and 0.85.
-* **Moisture.** Bare soil from 5 to 40 % of water turns the phase of the oscillation forward, linearly, by 1° for 0.98 % (sandy loam 0.95, silty loam 1.02, antenna at 1.5 or 4 m 0.95 and 0.96, roughness of 2 cm 1.01), and its amplitude
-  falls to 0.67. The antenna was not adjusted for this. The program gnssrefl uses 1.48 % for a network with choke ring antennas; with a patch on a plate of 20 cm it is 1.84 %, on one of 15 cm there is no change of the phase: the
+* **Moisture.** Bare soil from 5 to 40 % of water turns the phase of the oscillation forward, nearly linearly, by 1° for 1.08 % (sandy loam 1.06, silty loam 1.10, antenna at 1.5 or 4 m 1.05 and 1.06, roughness of 2 cm 1.10), and its
+  amplitude falls to 0.79. The antenna was not adjusted for this. The program gnssrefl uses 1.48 % for a network with choke ring antennas; with a patch on a plate of 20 cm it is 2.4 %, on one of 15 cm there is no change of the phase: the
   relation belongs to the antenna.
 * **A week in a field.** Eight days with a low-cost receiver 2 m above uneven, sloping loam, rain on the third day. The moisture from the strengths in the files, which come in steps of 1 dB, with the
-  relation of the line above and the first two days as reference: 0.084 0.076 0.266 0.263 0.208 0.166 0.150 0.128, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.011, correlation 1.00. Relation and data come from the same
-  antenna: this shows the influence of the receiver, the relief and the satellites, not that of a wrong relation.
+  relation of the line above and the first two days as reference: 0.080 0.080 0.285 0.263 0.219 0.175 0.159 0.137, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.019, correlation 1.00. The
+  moisture after the rain comes out too large, because one straight line is not exact for soil that is drier or wetter than average. Relation and data come from the same antenna: this shows the influence of the receiver, the relief and the satellites, not that of a wrong relation.
 
 ### Antennas
 
 `validation/antennas.py` computes the responses of antennas from their construction. Nothing in them was adjusted to reflections.
 
 * **Solver.** The power that a wave loses at a metal disc agrees with the power that the disc scatters within 0.2 %, and its echo with that of physical optics within 3 %.
-* **Heights at tide gauges.** Santamaría-Gómez et al. (2015) compared heights from reflections with levelling at eight stations: errors of decimetres from satellites below 12°, of centimetres above it, 3 cm or less at four stations. The
-  computed antenna gives heights above a calm sea that are 17 to 27 cm too large between 5 and 12°, and 7 to 10 cm between 12 and 30°. Sign and size of such errors belong to the antenna; they are in the simulated data and a
-  retrieval cannot know them.
+* **Phase above the horizon.** The IGS publishes the calibration of the same antenna (TRM57971.00 without radome) by a robot, the mean of 25 antennas (igs20.atx). The computed phases from the zenith to 10° differ from it by 0.35 mm (L1),
+  0.18 mm (L2) and 0.34 mm (L5) RMS, at 5 and 0° by 0.7 to 1.1 mm. A disc of plain metal would differ by 1.6 mm, and by 3 to 7 mm near the horizon. Nothing was chosen with this calibration.
+* **Response below the horizon.** No measurement of it was found. It decides how far heights are moved: with a phase of the response to left-handed waves that is 20° larger, the height above the sea from satellites between 5 and 12° changes
+  by 5 cm.
+* **Heights above the sea: not confirmed, and probably moved too far.** The computed antenna gives heights above a calm sea that are 15 to 24 cm too large between 5 and 12° and 8 to 15 cm between 12 and 20°. The difference between low and
+  high satellites, for which neither the level of the sea nor the height of the station is needed, agrees with the day at Brest below at L2 and L5 (real +5, +12, +6 cm, simulated +8 to +9 cm), but not at L1, E1 and E5b (real -2, -3 and
+  0 cm, simulated +7 to +8 cm, uncertainty 3 to 5 cm). A separate analysis outside of this repository, of 16 days each at BRST and ROTG with the same antenna and known heights, reports +2 to +16 cm between 5 and 12° and -2 to +12 cm between
+  12 and 20°. The size of the patches, their height, housing, mast and the resistance within the limits of the patents do not explain it: with them the error between 5 and 12° stays between 16 and 28 cm. The antenna was not
+  adjusted to these numbers, so that they remain a test.
 * **A real station.** See Brest below: the antenna there is the one that was computed.
 
 ### Sea and ships
@@ -218,9 +224,9 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 * **Shores and ships.** Land and water of the same kind and height give one plane (0.02 dB RMS). The reflection at the side of a ship agrees with the sum over its cells (0.87 and 0.85, 0.32 and 0.30).
 * **A real harbour.** The IGS station BRST in the harbour of Brest sees the sea 17 m below its antenna, the Zephyr Geodetic from which the response `geodetic` was computed. The tide of 9 June 2026 was found from the strengths of its
   signals (86 arcs), the day was simulated with this tide, and both days were analysed in the same way. Only the height of the waves (0.15 m) was chosen by hand. The heights of single frequencies differ from the common tide by -7 to +2 cm in the
-  real and by -1 to +1 cm in the simulated data; a ground plane of plain metal would give differences of 40 cm. The oscillation of L1 and E1 falls from 0.29 of the strength at 5° to 0.11 at 9° and 0.06 at 20° in the real, from 0.23 to 0.10
-  and 0.07 in the simulated data. At L2, E5a and E5b the real one is stronger between 10 and 20°, 0.13 to 0.18 against 0.06 to 0.11. The tide of 12.42 h is 2.09 m in the real and 2.16 m in the simulated data. The simulated heights
-  are 22 cm larger than those with which the simulation was made; this is the influence of the antenna, not a difference to the real station, whose true height is not known.
+  real and by -2 to +2 cm in the simulated data; a ground plane of plain metal would give differences of 40 cm. The oscillation of L1 and E1 falls from 0.29 of the strength at 5° to 0.11 at 9° and 0.06 at 20° in the real, from 0.26 to 0.15
+  and 0.09 in the simulated data. At L2, E5a and E5b the real one is stronger between 10 and 20°, 0.13 to 0.18 against 0.07 to 0.14. The tide of 12.42 h is 2.09 m in the real and 2.15 m in the simulated data. The simulated heights
+  are 18 cm larger than those with which the simulation was made. This is the influence of the simulated antenna, not a difference to the real station: the level of the sea was taken from the real reflections, not from a tide gauge.
 
 ### Plants, snow and ice
 
@@ -228,12 +234,12 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 effect `ground-reflection`, which was written independently, within 0.02 dB.
 
 * **Attenuation by plants.** As an even layer, one kilogram of water per square metre has an optical depth of 0.12 to 0.14, measured 0.11 ± 0.03.
-* **Oscillation above plants.** With 0.12, 0.25, 0.5, 0.75 and 1 kg/m² of water the amplitude falls to 0.98, 0.83, 0.51, 0.25 and 0.12; the relation that gnssrefl uses for observations gives 0.98, 0.83, 0.49, 0.36 and 0.29. The phase
-  changes by -5, -12, -24, -25 and +12°, observed about -1, -6, -17, -22 and -24°. Two factors were chosen with these relations in version 0.13; the agreement of the amplitudes is therefore no test. That the phases became better with the
+* **Oscillation above plants.** With 0.12, 0.25, 0.5, 0.75 and 1 kg/m² of water the amplitude falls to 0.97, 0.83, 0.51, 0.26 and 0.14; the relation that gnssrefl uses for observations gives 0.98, 0.83, 0.49, 0.36 and 0.29. The phase
+  changes by -5, -11, -20, -18 and +14°, observed about -1, -6, -17, -22 and -24°. Two factors were chosen with these relations in version 0.13; the agreement of the amplitudes is therefore no test. That the phases became better with the
   computed antenna, without a new choice, is one.
 * **Depth of snow.** Depths of 0.3 to 2 m follow from the change of the height within 6 cm; a layer of 10 cm is found 7 cm too deep.
 * **Sea ice over the year.** The station TUKT at the Beaufort Sea recorded the strength of the reflection for 20 years (Song et al., 2026). It jumps when the sea freezes, falls during the winter, and nearly vanishes above the open sea.
-  A simulated year with ice that grows by degree days, snow, and waves in summer has the same course (correlation 0.80), but the real reflection becomes much weaker from March to May than the simulated one, 0.1 instead of 0.8 of its size in autumn.
+  A simulated year with ice that grows by degree days, snow, and waves in summer has the same course (correlation 0.80), but the real reflection becomes much weaker from March to May than the simulated one, 0.1 instead of 0.75 of its size in autumn.
 
 ### Heights
 

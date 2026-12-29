@@ -11,3 +11,5 @@ venv/
 # simulated data
 /out/
 /runs/
+# observations that validation/sea.py downloads
+/brest/
