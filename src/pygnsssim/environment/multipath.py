@@ -13,16 +13,22 @@ Two levels:
     the angle of the sum, that of the code the point where early and late correlator are equal.  Reflections near the horizon keep most of the
     polarisation, steep ones reverse it.
 
-    The antenna is a turnstile (two crossed dipoles in the horizontal plane): its gain for the wanted right-handed waves is (1 + cos z) / 2 at the
+    The antenna ``"turnstile"`` consists of two crossed dipoles in the horizontal plane: its gain for the wanted right-handed waves is (1 + cos z) / 2 at the
     angle z from the zenith, that for left-handed waves (1 - cos z) / 2.  Its response is computed with the vectors of the fields, because their
     signs decide whether the right- and the left-handed part of a reflection add up or cancel.  A real antenna has a ground plane or choke rings that
     keep off left-handed waves and waves from below: ``shielding``.
+
+    The antennas ``"geodetic"``, ``"patch-10"``, ``"patch-15"`` and ``"patch-20"`` were computed from their construction
+    (``validation/antennas.py``): patches on a ground plane of finite size, whose resistance grows to the edge (Trimble Zephyr
+    Geodetic), or on metal plates with these diameters [cm].  Below the horizon their responses to right- and left-handed waves
+    have nearly the same size, but turn against each other by about half a cycle and change with the elevation.
 
 References
 ----------
 * Georgiadou and Kleusberg (1988): error of the phase
 * Braasch (2017): error of the code, polarisation, surfaces
 * Nievinski and Larson (2014a, 2014b): forward model of ground reflections
+* Rao et al. (1982): method of moments; International GNSS Service (2024), Westfall (1997), Westfall and Stephenson (1999): construction of the antenna
 
 Full entries: ``docs/references.md``.
 """
@@ -31,6 +37,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+from importlib import resources
 
 import numpy as np
 from pygnsslab.constants import C
@@ -75,11 +82,14 @@ def _normal_to(direction: np.ndarray, other: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Antenna:
-    """A turnstile that receives right-handed waves from its zenith fully and left-handed ones not at all; ``pattern``: exponent of the gain, ``shielding`` [dB].
+    """Response of an antenna to waves of both polarisations.
+
+    ``kind``: a name of :func:`computed` such as ``"geodetic"``, computed responses by elevation and frequency; the other settings belong to ``"turnstile"``: it
+    receives right-handed waves from its zenith fully and left-handed ones not at all; ``pattern``: exponent of the gain, ``shielding`` [dB].
 
     ``transition`` [deg]: the shielding against waves from below begins gradually between this angle above and below the horizon of the antenna.  ``table``: measured
     gains in place of all this, rows (elevation [deg], gain for right-handed, for left-handed waves [dB]) with ascending elevations from -90 to 90; only differences
-    count.
+    count.  Two more columns are the phases of both responses [deg] against those of an ideal turnstile.
     """
 
     pattern: float = 1.0
@@ -88,8 +98,15 @@ class Antenna:
     table: tuple | None = None
     #: phase [deg] of the response to left-handed waves against that of an ideal turnstile
     turn: float = 0.0
+    kind: str = "turnstile"
 
-    def response(self, field: np.ndarray, travel: np.ndarray, frame: np.ndarray | None = None) -> np.ndarray:
+    def __post_init__(self):
+        if self.kind != "turnstile" and self.kind not in computed():
+            raise ValueError(f"unknown antenna {self.kind!r}; available: turnstile, {', '.join(computed())}")
+        if self.table is not None and len({len(row) for row in self.table} - {3, 5}) + (len({len(row) for row in self.table}) != 1):
+            raise ValueError("the gains of an antenna need rows with 3 numbers (elevation, both gains [dB]) or 5 (and both phases [deg])")
+
+    def response(self, field: np.ndarray, travel: np.ndarray, frame: np.ndarray | None = None, wavelength=0.19) -> np.ndarray:
         """Complex response (n,) to waves with the ``field`` (n, 3) that travel in the direction ``travel`` (n, 3), both in east, north, up.
 
         ``frame``: axes of the antenna (mark, right, down) as columns (n, 3, 3); default: mark to the north, level.
@@ -100,19 +117,24 @@ class Antenna:
         else:
             polarisation, up = (frame[:, :, 0] + 1j * frame[:, :, 1]) / np.sqrt(2.0), np.sum(travel * frame[:, :, 2], axis=1)
         total = np.zeros(len(travel), dtype=complex)
-        right, left = self._gains(up)
+        right, left = self._gains(up, wavelength)
         if self.turn != 0.0:
             left = left * np.exp(1j * np.radians(self.turn))
         for wave, gain in zip(circular(across, travel), (right, left), strict=True):
             total += np.sum(field * np.conj(wave), axis=1) * np.sum(wave * polarisation, axis=1) * gain
         return total
 
-    def _gains(self, up: np.ndarray) -> tuple:
+    def _gains(self, up: np.ndarray, wavelength=0.19) -> tuple:
         """Factors for right- and left-handed waves from the elevation with the sine ``up``, besides the polarisation of a turnstile."""
-        if self.table is not None:
-            rows = np.asarray(self.table, dtype=float)
+        if self.table is not None or self.kind != "turnstile":
             e = np.degrees(np.arcsin(np.clip(up, -1.0, 1.0)))
-            right, left = (10.0 ** (np.interp(e, rows[:, 0], rows[:, i]) / 20.0) for i in (1, 2))
+            if self.table is not None:
+                rows = np.asarray(self.table, dtype=float)
+                right, left = (10.0 ** (np.interp(e, rows[:, 0], rows[:, i]) / 20.0) for i in (1, 2))
+                if rows.shape[1] == 5:
+                    right, left = (v * np.exp(1j * np.interp(e, rows[:, 0], np.unwrap(np.radians(rows[:, i])))) for v, i in ((right, 3), (left, 4)))
+            else:
+                right, left = self._computed(e, np.broadcast_to(np.asarray(wavelength, dtype=float), e.shape))
             return right / np.maximum((1.0 + up) / 2.0, 1e-3), left / np.maximum((1.0 - up) / 2.0, 1e-3)
         shield = 10.0 ** (-self.shielding / 20.0)
         shape = np.maximum((1.0 + up) / 2.0, 1e-9) ** (self.pattern - 1.0)
@@ -120,6 +142,49 @@ class Antenna:
             return shape * np.where(up >= 0.0, 1.0, shield), shield
         x = np.clip(0.5 + 0.5 * np.degrees(np.arcsin(np.clip(up, -1.0, 1.0))) / self.transition, 0.0, 1.0)
         return shape * (shield + (1.0 - shield) * x * x * (3.0 - 2.0 * x)), shield
+
+
+    def _computed(self, elevation: np.ndarray, wavelength: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Responses from the tables, linear between elevations [deg] and frequencies, the nearest one outside of the table."""
+        frequencies, elevations, table = computed()[self.kind]
+        out = np.empty((2, elevation.size), dtype=complex)
+        for w in np.unique(wavelength):
+            use = wavelength == w
+            f = np.clip(C / w, frequencies[0], frequencies[-1])
+            i = int(np.clip(np.searchsorted(frequencies, f) - 1, 0, frequencies.size - 2))
+            share = (f - frequencies[i]) / (frequencies[i + 1] - frequencies[i])
+            for n in range(2):
+                v = (1.0 - share) * table[i, :, n] + share * table[i + 1, :, n]
+                out[n, use] = np.interp(elevation[use], elevations, v.real) + 1j * np.interp(elevation[use], elevations, v.imag)
+        return out[0], out[1]
+
+
+@lru_cache(maxsize=1)
+def computed() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Antennas that ``validation/antennas.py`` computed: frequencies [Hz] (f,), elevations [deg] (e,), responses to right- and left-handed waves (f, e, 2)."""
+    rows: dict[str, list] = {}
+    for line in resources.files("pygnsssim.environment").joinpath("antennas.txt").read_text(encoding="ascii").splitlines():
+        if line and not line.startswith("#"):
+            name, *numbers = line.split()
+            rows.setdefault(name, []).append([float(v) for v in numbers])
+    out = {}
+    for name, values in rows.items():
+        v = np.array(values)
+        frequencies, elevations = np.unique(v[:, 0]), np.unique(v[:, 1])
+        v = v.reshape(frequencies.size, elevations.size, 6)
+        out[name] = 1e6 * frequencies, elevations, np.stack([v[..., 2] + 1j * v[..., 3], v[..., 4] + 1j * v[..., 5]], axis=-1)
+    return out
+
+
+def antenna_of(kind: str | None, usual: str, pattern=None, shielding=None, transition=None, turn=None, gain=None) -> Antenna:
+    """Antenna from the options of an effect; settings of the turnstile (None: not given) select it, a table ``gain`` replaces every antenna."""
+    own = {k: float(v) for k, v in (("pattern", pattern), ("shielding", shielding), ("transition", transition), ("turn", turn)) if v is not None}
+    if gain is not None:
+        return Antenna(table=tuple(tuple(float(v) for v in row) for row in gain))
+    if own and kind not in (None, "turnstile"):
+        raise ValueError(f"{next(iter(own))!r} belongs to antenna = 'turnstile', not to {kind!r}")
+    kind = "turnstile" if own else (kind or usual)
+    return Antenna(**{"pattern": 1.0, "shielding": 10.0, "transition": 0.0, "turn": 0.0, **own}) if kind == "turnstile" else Antenna(kind=kind)
 
 
 def reflect(direction: np.ndarray, faces: list[tuple], wavelength: np.ndarray, antenna: Antenna, frame: np.ndarray | None = None) -> np.ndarray:
@@ -131,7 +196,7 @@ def reflect(direction: np.ndarray, faces: list[tuple], wavelength: np.ndarray, a
     """
     travel = -direction
     field = circular(_normal_to(travel, np.broadcast_to([0.0, 0.0, 1.0], travel.shape)), travel)[0]
-    straight = antenna.response(field, travel, frame)
+    straight = antenna.response(field, travel, frame, wavelength)
     for normal, surface in faces:
         normal = np.broadcast_to(normal, travel.shape)
         sine = -np.sum(travel * normal, axis=1)
@@ -141,7 +206,7 @@ def reflect(direction: np.ndarray, faces: list[tuple], wavelength: np.ndarray, a
         one, two = horizontal * np.sum(field * across, axis=1), vertical * np.sum(field * np.cross(across, travel), axis=1)
         field = one[:, None] * across + two[:, None] * np.cross(across, back)
         travel = back
-    return antenna.response(field, travel, frame) / straight
+    return antenna.response(field, travel, frame, wavelength) / straight
 
 
 @lru_cache(maxsize=32)
@@ -192,15 +257,16 @@ class Multipath(Effect):
 
     ``planes``: list of tables with ``kind`` ``"ground"`` (``height`` [m] of the antenna above it) or ``"wall"`` (``distance`` [m], ``azimuth`` [deg] in
     which it stands), ``surface`` (see :func:`pygnsssim.environment.surfaces.permittivity`), and ``roughness`` [m, standard deviation of the height].
-    ``pattern``: exponent p of the gain; ``shielding`` [dB] of the antenna against left-handed waves and waves from below; ``spacing`` [s] and
-    ``bandwidth`` [Hz] as in ``tracking-noise``.
+    ``antenna``: ``"geodetic"``, ``"patch-10"``, ``"patch-15"``, ``"patch-20"`` or ``"turnstile"`` (default) with ``pattern``, exponent p of the gain, and
+    ``shielding`` [dB] against left-handed waves and waves from below; ``spacing`` [s] and ``bandwidth`` [Hz] as in ``tracking-noise``.
     """
 
     stage = "environment"
 
-    def __init__(self, planes: list | None = None, pattern: float = 1.0, shielding: float = 10.0, spacing: float = 5e-8, bandwidth: float = 4e7):
+    def __init__(self, planes: list | None = None, pattern: float | None = None, shielding: float | None = None, spacing: float = 5e-8, bandwidth: float = 4e7,
+                 antenna: str | None = None):
         self.planes = planes if planes is not None else [{"kind": "ground", "height": 1.5, "surface": "concrete"}]
-        self.antenna, self.spacing, self.bandwidth = Antenna(float(pattern), float(shielding)), float(spacing), float(bandwidth)
+        self.antenna, self.spacing, self.bandwidth = antenna_of(antenna, "turnstile", pattern, shielding), float(spacing), float(bandwidth)
         for p in self.planes:
             if p.get("kind") not in ("ground", "wall"):
                 raise ValueError(f"multipath: kind {p.get('kind')!r} of a plane; 'ground' or 'wall'")

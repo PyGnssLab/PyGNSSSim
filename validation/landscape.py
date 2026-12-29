@@ -5,10 +5,10 @@
 1. The sum over the cells of a level and of tilted planes against the reflection at the plane.
 2. A surface that ends at a straight edge against Fresnel's integral.
 3. Random surfaces, described in two ways: as relief of the cells, and as roughness of flat cells.  The mean wave is compared with exp(-(2 k s sin e)^2 / 2).
-4. Phase of the oscillation of the strength against the moisture of bare soil.  The program gnssrefl uses 1.48 % of the volume for one degree.  The phase of the antenna
-   for left-handed waves (``turn``) was chosen so that the first line agrees; the others show how much the relation depends on the soil, the height, and the roughness.
+4. Phase and amplitude of the oscillation of the strength against the moisture of bare soil.  The program gnssrefl uses 1.48 % of the volume for one degree, found with
+   choke ring antennas.  The antenna here was computed from its construction and not adjusted to this number; other antennas give other relations.
 5. A field with rain: eight days with a low-cost receiver on uneven ground.  The moisture is computed from the strengths in the files, in steps of 1 dB, with the
-   relation of gnssrefl, and compared with the simulated one.
+   relation that part 4 gives for this antenna and soil, 0.98 % for one degree, and compared with the simulated one.
 """
 
 import warnings
@@ -25,7 +25,7 @@ from pygnsssim.environment.terrain import Terrain
 from pygnsssim.experiments.campaign import days
 
 WAVE = 0.190293673
-ANTENNA = Antenna(1.0, 10.0, 15.0, None, -90.0)
+ANTENNA = Antenna(kind="geodetic")
 SOIL = complex(permittivity({"kind": "soil", "moisture": 0.2}, 1.57542e9))
 GROUND = Cover(lambda sine, wavelength, time: fresnel(sine, SOIL))
 MOISTURE = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40)
@@ -131,7 +131,8 @@ def soil(task) -> tuple[dict, float]:
 def moisture(pool) -> None:
     print("4. Bare soil from 5 to 40 % water, L2C, 5 to 30 degrees, median of the arcs: change of the phase [degrees], moisture per degree (gnssrefl: 1.48), "
           "amplitude, height found")
-    cases = [("loam, antenna at 2 m", {}, {}), ("ideal turnstile", {"turn": 0.0}, {}), ("sandy loam", {}, {"texture": "sandy loam"}),
+    cases = [("loam, antenna at 2 m", {}, {}), ("ideal turnstile", {"turn": 0.0}, {}), ("patch on a plate of 15 cm", {"antenna": "patch-15"}, {}),
+             ("patch on a plate of 20 cm", {"antenna": "patch-20"}, {}), ("sandy loam", {}, {"texture": "sandy loam"}),
              ("silty loam", {}, {"texture": "silty loam"}),
              ("antenna at 1.5 m", {"height": 1.5}, {}), ("antenna at 4 m", {"height": 4.0}, {}), ("roughness 2 cm", {}, {"roughness": 0.02}),
              ("moist below (25 %), scale 5 cm", {}, {"deep": 0.25})]
@@ -170,7 +171,7 @@ def field(pool) -> None:
     # the first two days are dry: they give the zero of every track, as in practice
     zero = {k: np.angle(np.mean([np.exp(1j * np.radians(r[0][k])) for r in results[:2]])) for k in tracks}
     change = np.array([[np.degrees(np.angle(np.exp(1j * (np.radians(r[0][k]) - zero[k])))) for k in tracks] for r in results])
-    found, true = 0.08 + 0.0148 * np.median(change, axis=1), np.array([r[1] for r in results])
+    found, true = 0.08 + 0.0098 * np.median(change, axis=1), np.array([r[1] for r in results])
     print(f"5. Eight days of a field, rain in the morning of the third, {len(tracks)} tracks of GPS L2C and Galileo E5b, strengths in steps of 1 dB")
     print("   true moisture of the day   " + " ".join(f"{v:.3f}" for v in true))
     print("   from the phases            " + " ".join(f"{v:.3f}" for v in found))

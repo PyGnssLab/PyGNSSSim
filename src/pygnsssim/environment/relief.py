@@ -297,7 +297,7 @@ class Reflector:
         # the direct right-handed waves
         side = np.column_stack([s[:, 1], -s[:, 0], np.zeros(len(s))]) / np.maximum(np.hypot(s[:, 0], s[:, 1]), 1e-12)[:, None]
         wave = (side - 1j * _cross(-s, side)) / np.sqrt(2.0)
-        straight = self.antenna.response(wave, -s, frame)
+        straight = self.antenna.response(wave, -s, frame, wavelength)
         # their parts across the plane of incidence and within it
         travel, field_ = -s[m], wave[m]
         across = _cross(travel, bisector)
@@ -309,7 +309,7 @@ class Reflector:
             use = cover == n
             horizontal[use], vertical[use] = self.covers[n].coefficients(sine[use], wavelength, time[m[use]])
         reflected = (horizontal * one)[:, None] * across + (vertical * two)[:, None] * _cross(across, back)
-        return self.antenna.response(reflected, back, None if frame is None else frame[m]) / straight[m]
+        return self.antenna.response(reflected, back, None if frame is None else frame[m], wavelength) / straight[m]
 
 
 def _cross(a, b) -> np.ndarray:

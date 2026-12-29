@@ -71,6 +71,7 @@ How this list is kept:
 * Humphreys TE, Psiaki ML, Hinks JC, O'Hanlon B, Kintner PM (2009) Simulating Ionosphere-Induced Scintillation for Testing GPS Receiver Phase Tracking Loops. IEEE Journal of Selected Topics in Signal Processing 3(4):707-715. doi:10.1109/JSTSP.2009.2024130
 * Humphreys TE, Psiaki ML, Kintner PM (2010) Modeling the Effects of Ionospheric Scintillation on GPS Carrier Phase Tracking. IEEE Transactions on Aerospace and Electronic Systems 46(4):1624-1637. doi:10.1109/TAES.2010.5595583
 * Hwang PA (2019) Variable spectral slope and nonequilibrium surface wave spectrum. <https://arxiv.org/abs/1906.07998>
+* International GNSS Service (2024) antenna.gra, drawings of antennas with their dimensions. <https://files.igs.org/pub/station/general/antenna.gra>
 * Jackson TJ, Schmugge TJ (1991) Vegetation effects on the microwave emission of soils. Remote Sensing of Environment 36(3):203-212. doi:10.1016/0034-4257(91)90057-D. Not consulted itself; cited by Gao et al. (2022)
 * Kaplan ED, Hegarty CJ (eds) (2017) Understanding GPS/GNSS: Principles and Applications, 3rd edn. Artech House. ISBN 978-1-63081-058-0. Not consulted itself; standard source of the noise formulas of the loops
 * Kasdin NJ (1995) Discrete simulation of colored noise and stochastic processes and 1/f/sup α/ power law noise generation. Proceedings of the IEEE 83(5):802-827. doi:10.1109/5.381848
@@ -105,9 +106,11 @@ How this list is kept:
 * Prieto-Cerdeira R, Perez-Fontan F, Burzigotti P, Bolea-Alamañac A, Sanchez-Lago I (2010) Versatile two-state land mobile satellite channel model with first application to DVB-SH analysis. International Journal of Satellite Communications and Networking 28(5-6):291-315. doi:10.1002/sat.964
 * Psiaki ML, Humphreys TE (2016) GNSS Spoofing and Detection. Proceedings of the IEEE 104(6):1258-1270. doi:10.1109/JPROC.2016.2526658. Not consulted itself; standard overview
 * Pullen S, Park YS, Enge P (2009) Impact and mitigation of ionospheric anomalies on ground-based augmentation of GNSS. Radio Science 44(1), 2008RS004084. doi:10.1029/2008RS004084
+* Rao SM, Wilton DR, Glisson AW (1982) Electromagnetic scattering by surfaces of arbitrary shape. IEEE Transactions on Antennas and Propagation 30(3):409-418. doi:10.1109/TAP.1982.1142818. Not consulted itself; the method is in every textbook on the method of moments
 * Roesler C, Larson KM (2018) Software tools for GNSS interferometric reflectometry (GNSS-IR). GPS Solutions 22(3):80. doi:10.1007/s10291-018-0744-8
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
 * Santamaría-Gómez A, Watson C (2017) Remote leveling of tide gauges using GNSS reflectometry: case study at Spring Bay, Australia. GPS Solutions 21(2):451-459. doi:10.1007/s10291-016-0537-x
+* Santamaría-Gómez A, Watson C, Gravelle M, King M, Wöppelmann G (2015) Levelling co-located GNSS and tide gauge stations using GNSS reflectometry. Journal of Geodesy 89(3):241-258. doi:10.1007/s00190-014-0784-y. Only the abstract was consulted
 * Schaer S, Villiger A, Arnold D, Dach R, Prange L, Jäggi A (2021) The CODE ambiguity-fixed clock and phase bias analysis products: generation, properties, and performance. Journal of Geodesy 95:81. doi:10.1007/s00190-021-01521-9
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
@@ -127,6 +130,8 @@ How this list is kept:
 * Wanninger L (2012) Carrier-phase inter-frequency biases of GLONASS receivers. Journal of Geodesy 86(2):139-148. doi:10.1007/s00190-011-0502-y
 * Wanninger L, Beer S (2015) BeiDou satellite-induced code pseudorange variations: diagnosis and therapy. GPS Solutions 19(4):639-648. doi:10.1007/s10291-014-0423-3
 * Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
+* Westfall BG (1997) Antenna with R-card ground plane. Patent US 5,694,136, Trimble Navigation. Only search results with parts of the text were consulted
+* Westfall BG, Stephenson KB (1999) Antenna with ground plane having cutouts. Patent US 5,986,615, Trimble Navigation. Only search results with parts of the text were consulted
 * Williams HH, Mueller ME, Deike L (2026) Observations and empirical functions for the ocean surface wave spectrum. <https://arxiv.org/abs/2606.28165>
 * Williams SDP (2003) The effect of coloured noise on the uncertainties of rates estimated from geodetic time series. Journal of Geodesy 76(9-10):483-494. doi:10.1007/s00190-002-0283-4
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303

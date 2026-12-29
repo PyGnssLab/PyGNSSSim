@@ -8,8 +8,10 @@
 3. A shore: land and water of the same kind and height have to give one plane; side of a ship against the sum over its cells.
 4. The IGS station BRST in the harbour of Brest, 9 June 2026, one observation per second.  The antenna stands 17 m above the sea, which it sees between the azimuths
    120 and 190 degrees.  The tide is found from the strengths of the real signals.  Then the day is simulated with this tide, and both days are analysed alike:
-   height of every arc, and size of the oscillation by elevation.  Nothing is known about the waves in the harbour and the
-   response of the antenna to reflections: wave height (0.25 m) and shielding (6 dB) were chosen by hand, everything else has its default.
+   height of every arc, and size of the oscillation by elevation.  The antenna of the station is the one from whose construction the response "geodetic" was computed
+   (validation/antennas.py); it was not adjusted.  Nothing is known about the waves in the harbour: their height (0.15 m) was chosen by hand.
+   The simulated sea has the height that the real arcs gave.  Therefore the difference of real and simulated heights shows how far the simulated antenna moves the
+   height found; it says nothing about errors.  Differences between the frequencies are a real test.
 """
 
 import sys
@@ -30,7 +32,7 @@ from pygnsssim.environment.surfaces import permittivity
 from pygnsssim.environment.water import _TABLES, _X, GRAVITY, PEAK, TILT, Water, Waves, glitter, slopes, wind_sea
 
 WAVE = 0.190293673
-ANTENNA = Antenna(1.0, 10.0, 15.0, None, -90.0)
+ANTENNA = Antenna(kind="geodetic")
 SEA = Cover(lambda sine, wavelength, time: fresnel(sine, complex(permittivity("sea water", 1.57542e9))))
 ANGLES = np.radians([15.0, 25.0, 40.0])
 
@@ -225,8 +227,8 @@ def simulated_part(task) -> tuple:
             "space": {"systems": "GE"}, "receiver": [{"name": "BRST", "position": [48.38049, -4.49659, 65.8], "elevation_mask": 3,
                                                       "signals": {"G": ["1C", "2L", "5Q"], "E": ["1C", "5Q", "7Q"]}}],
             "effects": {"noise": {"enabled": False}, "signal-strength": {"model": "geodetic"},
-                        "landscape": {"height": 0.5, "shielding": 6.0, "pressure": 1015.0, "temperature": 14.0,
-                                      "water": {"level": [[float(a), float(b)] for a, b in zip(t, level, strict=True)], "swell": {"height": 0.25, "period": 2.0}}}}}
+                        "landscape": {"height": 0.5, "pressure": 1015.0, "temperature": 14.0,
+                                      "water": {"level": [[float(a), float(b)] for a, b in zip(t, level, strict=True)], "swell": {"height": 0.15, "period": 2.0}}}}}
     k = ps.simulate(data, without=("ionosphere", "troposphere")).first.truth.links
     out = {"seconds": (k.epochs - DAY).astype("timedelta64[s]").astype(float)}
     for s in "GE":
@@ -255,6 +257,14 @@ def brest(folder: Path, pool) -> None:
               f"scatter of the arcs {1.4826 * np.median(np.abs(rest)):.3f} m")
     both = np.array([good[k][2] - same[k][2] for k in good if k in same])
     print(f"   the same arcs, real - simulated: median {np.median(both):+.2f} m, scatter {1.4826 * np.median(np.abs(both - np.median(both))):.2f} m, {both.size} arcs")
+    text = []
+    for name in SIGNALS:
+        moved = []
+        for found, c in ((good, x), (same, y)):
+            values = [a[2] - float((harmonics(np.array(a[1])) + a[5] * harmonics(np.array(a[1]), rate=True)) @ c) for k, a in found.items() if k[0] == name]
+            moved.append(100.0 * float(np.median(values)))
+        text.append("{} {:+.0f}/{:+.0f}".format(name, *moved))
+    print("   height of single signals against all [cm], real/simulated: " + "  ".join(text))
     print("   size of the oscillation relative to the strength, real/simulated, by elevation: " + "  ".join(f"{a}-{b}" for a, b in BINS))
     for name in SIGNALS:
         text = []

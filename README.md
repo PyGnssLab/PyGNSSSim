@@ -10,7 +10,7 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.13, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.14, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
@@ -83,7 +83,7 @@ and every effect that is left out makes the agreement worse. Noise and multipath
 ## Limits of this version
 
 * Without a product with quaternions the satellites have their nominal attitude, also in the shadow of the Earth; only for Galileo the published laws are applied there.
-* Reflections come from planes only.
+* Reflections: walls and buildings are planes; the ground, the sea, ships, plants, snow and ice of `landscape` are described in [models](docs/models.md) with their limits.
 
 Simulated files carry the comment `SIMULATED DATA, NOT MEASURED` in their header. The software writes files; it does not transmit signals.
 
