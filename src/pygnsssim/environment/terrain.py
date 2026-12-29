@@ -37,18 +37,24 @@ SINES = np.sin(np.radians(np.concatenate([np.arange(0.0, 45.0, 0.25), np.arange(
 STEP = 0.0005
 
 
+def later(value):
+    """The part of an amount that is known before the scenario: without a file and tidal constituents, see :func:`pygnsssim.environment.water.resolve`."""
+    return {k: v for k, v in value.items() if k not in ("file", "constituents")} if isinstance(value, dict) else value
+
+
 def amount(value, seconds) -> np.ndarray:
     """A number that may change with time.
 
     ``value``: a number; rows [seconds, value], linear in between; or a table with ``mean``, ``tides``, rows [amplitude, period [h], phase [deg]] of cosines,
     ``pulses``, rows [seconds, size, decay [days]] of jumps that decay exponentially, ``storms``, rows [seconds of the peak, size, duration [h] at half of the size]
-    with the shape of a bell, and ``rows`` [seconds, value], which are added up.
+    with the shape of a bell, ``growth``, rows [seconds at half of the size, size, days from a tenth to nine tenths of it] of logistic curves (a negative size: harvest,
+    withering), and ``rows`` [seconds, value], which are added up.
     """
     s = np.asarray(seconds, dtype=float)
     if isinstance(value, dict):
-        wrong = set(value) - {"mean", "tides", "pulses", "storms", "rows"}
+        wrong = set(value) - {"mean", "tides", "pulses", "storms", "growth", "rows"}
         if wrong:
-            raise ValueError(f"a value that changes with time has mean, tides, pulses, storms and rows, not {wrong.pop()!r}")
+            raise ValueError(f"a value that changes with time has mean, tides, pulses, storms, growth and rows, not {wrong.pop()!r}")
         out = np.full(s.shape, float(value.get("mean", 0.0)))
         for size, period, phase in value.get("tides", []):
             out = out + float(size) * np.cos(2.0 * np.pi * s / (3600.0 * float(period)) - np.radians(float(phase)))
@@ -57,6 +63,8 @@ def amount(value, seconds) -> np.ndarray:
             out = out + np.where(age >= 0.0, float(size) * np.exp(-np.maximum(age, 0.0) / (DAY * float(decay))), 0.0)
         for middle, size, duration in value.get("storms", []):
             out = out + float(size) * np.exp(-4.0 * np.log(2.0) * ((s - float(middle)) / (3600.0 * float(duration))) ** 2)
+        for middle, size, days in value.get("growth", []):
+            out = out + float(size) / (1.0 + np.exp(np.clip(-2.0 * np.log(9.0) * (s - float(middle)) / (DAY * float(days)), -500.0, 500.0)))
         if value.get("rows"):
             out = out + amount(value["rows"], s)
         return out
@@ -226,24 +234,28 @@ def read_heights(path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 # ---- surface ---------------------------------------------------------------------------------------
 def stack(sine, wavelength: float, layers: list[tuple], below) -> tuple[np.ndarray, np.ndarray]:
-    """Reflection coefficients (horizontal, vertical) of ``layers``, pairs (permittivity, thickness [m]) from the top, on a medium with the permittivity ``below``."""
+    """Reflection coefficients (horizontal, vertical) of ``layers``, pairs (permittivity, thickness [m]) from the top, on a medium with the permittivity ``below``.
+
+    A pair (along the surface, across it) in place of a permittivity describes a medium with vertical structures.  A third number of a layer is the standard deviation of
+    its thickness [m] from place to place: what comes from below loses a part of its regular wave.
+    """
     s = np.asarray(sine, dtype=float)
     k, square = 2.0 * np.pi / wavelength, 1.0 - s**2
 
-    def root(e):
-        z = np.sqrt(e - square + 0j)
+    def root(along, across, vertical):
+        z = np.sqrt(along - square * (along / across if vertical else 1.0) + 0j)
         return np.where(z.imag > 0, -z, z)                                                    # the wave decays downwards: exp(+i omega t)
 
-    media = [(1.0, None), *layers, (below, None)]
-    z = [s + 0j] + [root(e) for e, _ in media[1:]]
+    media = [(m[0] if isinstance(m[0], tuple) else (m[0], m[0]), m[1], m[2] if len(m) > 2 else 0.0) for m in [(1.0, None), *layers, (below, None)]]
     out = []
     for vertical in (False, True):
+        z = [s + 0j] + [root(*m[0], vertical) for m in media[1:]]
         total = None
         for i in range(len(media) - 2, -1, -1):
-            a, b = media[i][0], media[i + 1][0]
+            a, b = media[i][0][0], media[i + 1][0][0]
             r = (b * z[i] - a * z[i + 1]) / (b * z[i] + a * z[i + 1]) if vertical else (z[i] - z[i + 1]) / (z[i] + z[i + 1])
             if total is not None:
-                p = total * np.exp(-2j * k * z[i + 1] * media[i + 1][1])
+                p = total * np.exp(-2j * k * z[i + 1] * media[i + 1][1] - 0.5 * (2.0 * k * z[i + 1].real * media[i + 1][2]) ** 2)
                 r = (r + p) / (1.0 + r * p)
             total = r
         out.append(total)
@@ -254,7 +266,8 @@ class Ground:
     """Reflection coefficients of a surface that may change with time.
 
     ``surface``: as for the effect ``multipath``.  Soil, ``{kind = "soil"}``, has besides ``texture`` and ``temperature``: ``moisture`` [m^3/m^3] at the surface, in all
-    forms of :func:`amount`; ``deep``: moisture of the soil below, in the same forms (default: as at the surface), and ``scale`` [m], depth in which it is approached.
+    forms of :func:`amount`; ``deep``: moisture of the soil below, in the same forms (default: as at the surface), and ``scale`` [m], depth in which it is approached;
+    ``temperature`` [deg C] is an amount as well: below zero the soil freezes.
     """
 
     #: moistures are limited to this range
@@ -265,11 +278,20 @@ class Ground:
         if isinstance(surface, dict) and surface.get("kind") == "soil":
             options = dict(surface)
             self.moisture, self.deep, self.scale = options.pop("moisture", 0.15), options.pop("deep", None), float(options.pop("scale", 0.05))
+            self.temperature = options.pop("temperature", 15.0)
             self.options = options
             if self.scale <= 0.0:
                 raise ValueError("soil: the scale of the depth must be positive")
         self._known: dict = {}
-        self.coefficients(np.array([0.5]), 0.19, np.zeros(1))                                  # explains mistakes at once
+        if self.moisture is None or all(later(v) == v for v in (self.moisture, self.deep, self.temperature)):
+            self.coefficients(np.array([0.5]), 0.19, np.zeros(1))                              # explains mistakes at once
+
+    def prepare(self, scenario, files: dict | None = None) -> None:
+        """Reads the files of moisture and temperature."""
+        from .water import resolve
+
+        if self.moisture is not None:
+            self.moisture, self.deep, self.temperature = (resolve(v, scenario, files) for v in (self.moisture, self.deep, self.temperature))
 
     def water(self, seconds) -> np.ndarray | None:
         """Moisture at the surface [m^3/m^3], None for other surfaces than soil."""
@@ -288,27 +310,41 @@ class Ground:
         times, back = np.unique(time, return_inverse=True)
         top = np.round(self.water(times) / STEP).astype(int)
         deep = top if self.deep is None else np.round(np.clip(amount(self.deep, times), *self.LIMITS) / STEP).astype(int)
-        kinds, kind = np.unique(np.column_stack([top, deep]), axis=0, return_inverse=True)
+        warm = np.round(10.0 * amount(self.temperature, times)).astype(int)
+        kinds, kind = np.unique(np.column_stack([top, deep, warm]), axis=0, return_inverse=True)
         horizontal, vertical = np.empty(sine.size, dtype=complex), np.empty(sine.size, dtype=complex)
         which = kind.ravel()[back.ravel()]
-        for n, (a, b) in enumerate(kinds):
+        for n, (a, b, c) in enumerate(kinds):
             use = which == n
-            h, v = self._table(int(a), int(b), f)
+            h, v = self._table(int(a), int(b), int(c), f)
             horizontal[use], vertical[use] = np.interp(sine[use], SINES, h), np.interp(sine[use], SINES, v)
         return horizontal, vertical
 
-    def _table(self, top: int, deep: int, f: float) -> tuple[np.ndarray, np.ndarray]:
-        """Coefficients at the sines :data:`SINES` for moistures in steps of :data:`STEP`."""
-        key = top, deep, round(f)
+    def _table(self, top: int, deep: int, warm: int, f: float) -> tuple[np.ndarray, np.ndarray]:
+        """Coefficients at the sines :data:`SINES` for moistures in steps of :data:`STEP` and temperatures in tenths of degrees."""
+        key = top, deep, warm, round(f)
         if key not in self._known:
-            if top == deep:
-                self._known[key] = fresnel(SINES, self._permittivity(top * STEP, f))
-            else:
-                step = 0.004
-                depth = np.arange(0.5 * step, 4.0 * self.scale, step)
-                water = STEP * (deep + (top - deep) * np.exp(-depth / self.scale))
-                self._known[key] = stack(SINES, C / f, [(self._permittivity(float(w), f), step) for w in water], self._permittivity(deep * STEP, f))
+            layers, below = self._soil(top, deep, warm, f)
+            self._known[key] = stack(SINES, C / f, layers, below) if layers else fresnel(SINES, below)
         return self._known[key]
 
-    def _permittivity(self, water: float, f: float) -> complex:
-        return complex(permittivity({**self.options, "kind": "soil", "moisture": water}, f))
+    def _soil(self, top: int, deep: int, warm: int, f: float) -> tuple[list[tuple], complex]:
+        if top == deep:
+            return [], self._permittivity(top * STEP, 0.1 * warm, f)
+        step = 0.004
+        depth = np.arange(0.5 * step, 4.0 * self.scale, step)
+        water = STEP * (deep + (top - deep) * np.exp(-depth / self.scale))
+        return [(self._permittivity(float(w), 0.1 * warm, f), step) for w in water], self._permittivity(deep * STEP, 0.1 * warm, f)
+
+    def profile(self, wavelength: float, seconds: float) -> tuple[list[tuple], complex]:
+        """Layers (permittivity, thickness) of the ground from the surface downwards, and the permittivity below them."""
+        f = C / wavelength
+        if self.moisture is None:
+            return [], complex(permittivity(self.surface, f))
+        t = np.asarray(float(seconds))
+        top = int(np.round(self.water(t) / STEP))
+        deep = top if self.deep is None else int(np.round(np.clip(amount(self.deep, t), *self.LIMITS) / STEP))
+        return self._soil(top, deep, int(np.round(10.0 * amount(self.temperature, t))), f)
+
+    def _permittivity(self, water: float, temperature: float, f: float) -> complex:
+        return complex(permittivity({**self.options, "kind": "soil", "moisture": water, "temperature": temperature}, f))

@@ -1,0 +1,34 @@
+# A winter: snow falls in four storms, melts for some days in January and freezes again, and is gone in March; the soil freezes in December.
+# pygnsssim run examples/winter.toml --by-day --every 5 -o winter        (about two minutes for a day and processor; downloads the broadcast ephemerides)
+[scenario]
+name = "winter"
+start = 2025-12-01T00:00:00
+duration = 10367970
+interval = 30
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+
+[[receiver]]
+name = "SNOW"
+position = [47.0, 10.0, 1500.0]
+elevation_mask = 4
+profile = "geodetic"
+signals = { G = ["1C", "2L"], E = ["1C", "5Q"] }
+
+[effects.multipath-random]              # the reflections are computed below
+enabled = false
+
+[effects.landscape]
+height = 3.0                            # above the soil
+
+[effects.landscape.ground]
+surface = { kind = "soil", moisture = 0.25, temperature = { rows = [[0, 2], [864000, 0.5], [1728000, -1.5], [7776000, -0.5], [9072000, 1], [10368000, 4]] } }
+
+[effects.landscape.snow]
+# seconds of the peak, mm/h at the peak, hours
+precipitation = { storms = [[500000, 2.5, 20], [1900000, 3.0, 24], [4300000, 3.5, 18], [6500000, 2.0, 30]] }
+# mean, day and night, a thaw in January, spring
+temperature = { mean = -6, tides = [[3, 24, 210]], storms = [[3300000, 9, 120]], growth = [[8800000, 12, 25]] }

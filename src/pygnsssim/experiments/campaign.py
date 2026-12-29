@@ -71,19 +71,21 @@ def _one(task) -> list[tuple[str, str, dict]]:
     return out
 
 
-def run(scenario, folder, workers: int | None = None, truth: str = "none", version: float = 3.05) -> list[Path]:
+def run(scenario, folder, workers: int | None = None, truth: str = "none", version: float = 3.05, every: int = 1) -> list[Path]:
     """Simulate a scenario day by day and write the files.
 
     ``scenario``: file, dictionary or :class:`~pygnsssim.scenario.config.Scenario`; ``workers``: number of processes, default: one for every processor; ``truth``:
     ``"npz"``, ``"csv"`` or ``"none"``.  Written are observation files with the names of the RINEX convention, the product files that the scenario names, and for every
-    receiver with surroundings that change a table of them for the whole campaign.
+    receiver with surroundings that change a table of them for the whole campaign.  ``every``: 5 stands for every fifth day, for seasons and years.
     """
     from ..engine import write_environment
 
     scenario = Scenario.read(scenario) if isinstance(scenario, (str, Path)) else Scenario.from_dict(scenario) if isinstance(scenario, dict) else scenario
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    tasks = [(s, folder, truth, version) for s in days(scenario)]
+    if every < 1:
+        raise ValueError("a campaign needs every = 1 or more")
+    tasks = [(s, folder, truth, version) for s in days(scenario)[::every]]
     workers = min(workers or os.cpu_count() or 1, len(tasks))
     if workers <= 1:
         results = [_one(t) for t in tasks]

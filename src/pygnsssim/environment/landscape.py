@@ -39,11 +39,12 @@ from pygnsslab.constants import C
 from ..effects import Contribution, Effect, register
 from ..signals.catalog import modulation
 from .ground_reflection import bending
+from .layers import Canopy, Covering, Snow
 from .multipath import Antenna, combine, reflect
 from .relief import Cover, Grid, Horizon, Reflector, reach, zones_for
 from .structures import Box
-from .terrain import Ground, Terrain, amount
-from .water import Water, glitter
+from .terrain import Ground, Terrain, amount, later
+from .water import Water, glitter, resolve
 
 #: distance of the nodes: change of the sine of the elevation, and of the azimuth [rad] at the horizon
 NODE = 0.006, 0.02
@@ -80,7 +81,7 @@ class Shape:
 
 
 class Patch(Shape):
-    """An area, see :class:`Shape`, with another ``surface``, ``roughness`` and ``length``, and a ``step`` [m] of its height."""
+    """An area, see :class:`Shape`, with another ``surface``, ``roughness``, ``length`` and ``canopy``, and a ``step`` [m] of its height."""
 
     def __init__(self, options: dict):
         options = dict(options)
@@ -90,14 +91,15 @@ class Patch(Shape):
 
 
 def _ground(options: dict) -> dict:
-    """Surface, roughness and correlation length of a cover."""
-    options = {"surface": "wet soil", "roughness": 0.0, "length": 0.1, **options}
-    wrong = set(options) - {"surface", "roughness", "length"}
+    """Surface, roughness and correlation length of a cover, and the plants on it."""
+    options = {"surface": "wet soil", "roughness": 0.0, "length": 0.1, "canopy": None, **options}
+    wrong = set(options) - {"surface", "roughness", "length", "canopy"}
     if wrong:
-        raise ValueError(f"landscape: a surface has no setting {wrong.pop()!r}; available: length, roughness, surface")
+        raise ValueError(f"landscape: a surface has no setting {wrong.pop()!r}; available: canopy, length, roughness, surface")
     if float(options["length"]) <= 0.0:
         raise ValueError("landscape: the correlation length of the roughness must be positive")
-    return {"surface": Ground(options["surface"]), "roughness": float(options["roughness"]), "length": float(options["length"])}
+    canopy = None if options["canopy"] is None else _made(Canopy, options["canopy"], "canopy")
+    return {"surface": Ground(options["surface"]), "roughness": float(options["roughness"]), "length": float(options["length"]), "canopy": canopy}
 
 
 @register("landscape")
@@ -105,11 +107,13 @@ class Landscape(Effect):
     """Reflections from a surface in three dimensions around the antenna.
 
     ``height`` [m] of the antenna above the ground at its foot, in the forms of :func:`pygnsssim.environment.terrain.amount`; ``terrain``: slope, undulation, furrows
-    or an elevation model, see :class:`pygnsssim.environment.terrain.Terrain`; ``ground``: ``{surface, roughness, length}`` with the surface as for
-    :class:`pygnsssim.environment.terrain.Ground`, standard deviation and correlation length [m] of what is smaller than some centimetres; ``patches``: list of areas with
-    other grounds, see :class:`Patch`; ``water``: sea or lake with tides, surges, waves and a coast, see :class:`pygnsssim.environment.water.Water`; ``structures``: list
-    of ships, piers and buildings, see :class:`pygnsssim.environment.structures.Box`; ``scattered``: with the random waves of the roughness and of the sea; ``bending``
-    of the waves in the atmosphere with ``pressure`` [hPa] and ``temperature`` [deg C]; ``highest`` [deg]: elevation up to which land without water and structures is
+    or an elevation model, see :class:`pygnsssim.environment.terrain.Terrain`; ``ground``: ``{surface, roughness, length, canopy}`` with the surface as for
+    :class:`pygnsssim.environment.terrain.Ground`, standard deviation and correlation length [m] of what is smaller than some centimetres, and plants, see
+    :class:`pygnsssim.environment.layers.Canopy`; ``patches``: list of areas with other grounds, see :class:`Patch`; ``snow`` on all land, see
+    :class:`pygnsssim.environment.layers.Snow`; ``water``: sea or lake with tides, surges, waves and a coast, see :class:`pygnsssim.environment.water.Water`;
+    ``structures``: list of ships, piers and buildings, see :class:`pygnsssim.environment.structures.Box`; ``scattered``: with the random waves of the roughness and of
+    the sea; ``bending`` of the waves in the atmosphere with ``pressure`` [hPa] and ``temperature`` [deg C]; ``highest`` [deg]: elevation up to which land without
+    water and structures is
     looked at in detail; ``pattern``, ``shielding``, ``transition``, ``turn``, ``gain``: antenna, see :class:`pygnsssim.environment.multipath.Antenna` (``gain`` is
     its table);
     ``spacing``, ``bandwidth``: as for the effect ``multipath``; ``seed`` of the roughness.
@@ -117,12 +121,16 @@ class Landscape(Effect):
 
     stage = "environment"
 
-    def __init__(self, height=2.0, terrain: dict | None = None, ground: dict | None = None, patches: list | None = None, water: dict | None = None,
-                 structures: list | None = None, scattered: bool = True, bending: bool = True, pressure: float = 1010.0, temperature: float = 10.0, highest: float = 40.0,
+    def __init__(self, height=2.0, terrain: dict | None = None, ground: dict | None = None, patches: list | None = None, snow: dict | None = None,
+                 water: dict | None = None, structures: list | None = None, scattered: bool = True, bending: bool = True, pressure: float = 1010.0, temperature:
+                 float = 10.0, highest: float = 40.0,
                  pattern: float = 1.0, shielding: float = 10.0, transition: float = 15.0, turn: float = -90.0, gain: list | None = None, spacing: float = 5e-8,
                  bandwidth: float = 4e7, seed: int = 1):
         self.height, self.options, self.ground = height, dict(terrain or {}), _ground(ground or {})
         self.patches = [Patch(p) for p in patches or []]
+        self.snow = None if snow is None else _made(Snow, snow, "snow")
+        for g in self._grounds():
+            g["cover"] = Covering(g["surface"], g["canopy"], self.snow)
         self.water = None if water is None else _made(Water, water, "water")
         self.structures = [_made(Box, b, "structures") for b in structures or []]
         self.scattered, self.bending, self.pressure, self.temperature = bool(scattered), bool(bending), float(pressure), float(temperature)
@@ -130,7 +138,7 @@ class Landscape(Effect):
         table = None if gain is None else tuple(tuple(float(v) for v in row) for row in gain)
         self.antenna = Antenna(float(pattern), float(shielding), float(transition), table, float(turn))
         self.spacing, self.bandwidth = float(spacing), float(bandwidth)
-        if np.any(amount(height, 0.0) <= 0):
+        if np.any(amount(later(height), 0.0) <= 0):
             raise ValueError("landscape: the height of the antenna above the ground must be positive")
         if any(b.base == "water" for b in self.structures) and self.water is None:
             raise ValueError("landscape: a structure with base = 'water' needs water")
@@ -149,6 +157,13 @@ class Landscape(Effect):
             world.files[options["file"].name] = _checksum(options["file"])
         self._shape = Terrain(**options, place=place)
         self._begin = float((world.scenario.start - world.scenario.origin).astype("timedelta64[ns]").astype(np.int64)) / 1e9
+        self.height = resolve(self.height, world.scenario, world.files)
+        for g in self._grounds():
+            g["surface"].prepare(world.scenario, world.files)
+            if g["canopy"] is not None:
+                g["canopy"].prepare(world.scenario, world.files)
+        if self.snow is not None:
+            self.snow.prepare(world.scenario, world.files)
         if self.water is not None:
             self.water.prepare(world.scenario, world.files)
         for b in self.structures:
@@ -157,6 +172,13 @@ class Landscape(Effect):
         self._reflector = self._horizon = self._over = None
         self._seas: dict = {}
         self._known = {}
+
+    def _grounds(self) -> list[dict]:
+        return [self.ground] + [p.ground for p in self.patches]
+
+    def _rise(self, seconds) -> np.ndarray:
+        """Height [m] of the snow on the land."""
+        return np.zeros(np.shape(seconds)) if self.snow is None else self.snow.depth(seconds)
 
     # ---- the surface ---------------------------------------------------
     def relief(self, east, north) -> np.ndarray:
@@ -218,7 +240,7 @@ class Landscape(Effect):
             for n, p in enumerate(self.patches, 1):
                 grid.cover[p.inside(grid.east, grid.north)] = n
         self._look(height, far, level)
-        out = Reflector(grid, [Cover(c["surface"].coefficients, c["roughness"], c["length"]) for c in covers], self.antenna, self._horizon, self.seed, zones)
+        out = Reflector(grid, [Cover(c["cover"].coefficients, c["roughness"], c["length"]) for c in covers], self.antenna, self._horizon, self.seed, zones)
         out.shore = self._shore(grid)
         return out
 
@@ -246,10 +268,14 @@ class Landscape(Effect):
             grid.height, grid.outward, grid.sideward = (np.zeros(grid.ring.size) for _ in range(3))
             self._look(height + level, max(far, 50.0), level)
             out = Reflector(grid, [Cover(self.water.ground.coefficients)], self.antenna)
+            out.ice = Reflector(grid, [Cover(self._ice)], self.antenna) if self.water.ice is not None else None
             out.shore = shore
             out.after = None if self._over is None else self._over.outwards(grid)
             self._seas[key] = out
         return self._seas[key]
+
+    def _ice(self, sine, wavelength, time) -> tuple[np.ndarray, np.ndarray]:
+        return self.water.ice.coefficients(sine, wavelength, time, self.water.ground)
 
     @staticmethod
     def _covered(shore: tuple, i, level) -> np.ndarray:
@@ -263,7 +289,7 @@ class Landscape(Effect):
             out |= b.hides(which, points, enu, height, seconds, level)
         return out
 
-    def _plane_wave(self, enu, height, wavelength, time, plane, frame, ground=None, roughness: float = 0.0) -> np.ndarray:
+    def _plane_wave(self, enu, height, wavelength, time, plane, frame, coefficients=None, roughness: float = 0.0) -> np.ndarray:
         """Wave reflected at the plane, relative to the direct one and without the detour at a horizontal plane at ``height - plane[0]``."""
         normal = np.array([-plane[1], -plane[2], 1.0]) / np.sqrt(1.0 + plane[1] ** 2 + plane[2] ** 2)
         sine = enu @ normal
@@ -271,7 +297,7 @@ class Landscape(Effect):
         above = height - plane[0]
         ok = np.flatnonzero((sine > 1e-3) & (above > 0.0))
         if ok.size:
-            wave = reflect(enu[ok], [(normal, lambda s: ground.coefficients(s, float(wavelength), time[ok]))], np.full(ok.size, wavelength),
+            wave = reflect(enu[ok], [(normal, lambda s: coefficients(s, float(wavelength), time[ok]))], np.full(ok.size, wavelength),
                            self.antenna, None if frame is None else frame[ok])
             rough = np.exp(-0.5 * (4.0 * np.pi * roughness * sine[ok] / wavelength) ** 2)
             more = 2.0 * above[ok] * (normal[2] * sine[ok] - enu[ok, 2])
@@ -299,7 +325,7 @@ class Landscape(Effect):
         return way, np.unique(nodes.clip(0, way.size - 1))
 
     def _waves(self, elevation, azimuth, seconds, height, wavelength, frame) -> list[tuple]:
-        """Slowly changing waves at the epochs of one pass: (wave, height of the plane that it refers to, power of the scattered waves of water or None)."""
+        """Slowly changing waves at the epochs of one pass: (kind, wave, height of the plane that it refers to, power of the scattered waves of water or None)."""
         middle = float(np.angle(np.mean(np.exp(1j * azimuth))))
         enu = np.column_stack([np.cos(elevation) * np.sin(azimuth), np.cos(elevation) * np.cos(azimuth), np.sin(elevation)])
         way, nodes = self._nodes(elevation, azimuth, seconds, height)
@@ -308,10 +334,13 @@ class Landscape(Effect):
         frames = None if frame is None else frame[nodes]
         out = []
         if not self.open:
-            usual = float(np.median(height))
+            snow = self._rise(seconds)
+            low_, rise = height - snow, snow[nodes]                                                     # the antenna above ground that is raised by the snow
+            g = low_[nodes]
+            usual = float(max(np.median(low_), 0.1))
             dry = None if self.water is None else (lambda x, y: 1.0 - self.wet(x, y, float(np.median(level))))
             plane = self._shape.plane(usual, middle, dry=dry)
-            flat = self._plane_wave(u, h, wavelength, t, plane, frames, self.ground["surface"], self.ground["roughness"])
+            flat = self._plane_wave(u, g, wavelength, t, plane, frames, self.ground["cover"].coefficients, self.ground["roughness"])
             if not self.simple:
                 if self._reflector is None:
                     self._reflector = self._build(usual, float(np.median(level)))
@@ -326,15 +355,15 @@ class Landscape(Effect):
                     def land(m, i):
                         weight = np.ones(i.size) if self.water is None else 1.0 - self._covered(r.shore, i, w[low[m]])
                         if self.structures:
-                            points = np.column_stack([r.x[i], r.y[i], r.grid.height[i]])
+                            points = np.column_stack([r.x[i], r.y[i], r.grid.height[i] + rise[low[m]]])
                             weight = np.where(self._hidden(low[m], points, u, h, t, w), 0.0, weight)
                         return weight
 
                     r.mask = land if self.water is not None or self.structures else None
-                    v = r.fields(elevation[nodes][low], azimuth[nodes][low], h[low], float(wavelength), t[low], plane, self.scattered,
+                    v = r.fields(elevation[nodes][low], azimuth[nodes][low], g[low], float(wavelength), t[low], plane, self.scattered,
                                  None if frames is None else frames[low])
                     flat[low] = share[low] * flat[low] + (1.0 - share[low]) * v
-            out.append((_cubic(way[nodes], flat, way), np.full(way.size, plane[0]), None))
+            out.append(("land", _cubic(way[nodes], flat, way), plane[0] + snow, None))
         if self.water is not None:
             above = h - w
             power = np.zeros(nodes.size)
@@ -357,8 +386,10 @@ class Landscape(Effect):
                     weight[ok[self._hidden(m[ok], points, u, h, t, w)]] = 0.0
                 return weight
 
+            frozen = self.water.ice is not None and bool(np.any(self.water.covered(seconds) > 0.0))
             if self.open and not self.structures:
-                flat = self._plane_wave(u, above, wavelength, t, (0.0, 0.0, 0.0), frames, self.water.ground)
+                flat = self._plane_wave(u, above, wavelength, t, (0.0, 0.0, 0.0), frames, self.water.ground.coefficients)
+                solid = self._plane_wave(u, above, wavelength, t, (0.0, 0.0, 0.0), frames, self._ice) if frozen else None
             else:
                 before = None if self._horizon is None else self._horizon.before(antenna, sea.grid.ring, sea.grid.azimuth)
 
@@ -368,7 +399,13 @@ class Landscape(Effect):
 
                 sea.mask = cells
                 flat = sea.fields(elevation[nodes], azimuth[nodes], above, float(wavelength), t, (0.0, 0.0, 0.0), False, frames)
-            rms, slope = self.water.waves.state(t, float(wavelength))
+                solid = None
+                if frozen:
+                    sea.ice.mask = cells
+                    solid = sea.ice.fields(elevation[nodes], azimuth[nodes], above, float(wavelength), t, (0.0, 0.0, 0.0), False, frames)
+            if solid is not None:
+                out.append(("ice", _cubic(way[nodes], solid, way), level, None))
+            rms, slope = self.water.state(t, float(wavelength))
             if self.scattered and np.any(rms > 1e-6):
                 def places(j, x, y):
                     m = np.full(x.size, j)
@@ -383,7 +420,7 @@ class Landscape(Effect):
                 part = glitter(sea, elevation[nodes][few], azimuth[nodes][few], above[few], float(wavelength), rms[few], np.maximum(slope[few], 1e-6),
                                lambda j, x, y: places(few[j], x, y))
                 power = np.interp(np.arange(nodes.size), few, part)
-            out.append((_cubic(way[nodes], flat, way), level, np.interp(way, way[nodes], power)))
+            out.append(("water", _cubic(way[nodes], flat, way), level, np.interp(way, way[nodes], power)))
         return out
 
     def _below(self, box, wavelength: float, seconds, level):
@@ -391,12 +428,15 @@ class Landscape(Effect):
         def coefficients(rows, x, y, sine):
             wet = self.wet(x, y, level[rows])
             if box.base == "water":
+                covered = self.water.covered(seconds[rows])
                 horizontal, vertical = self.water.ground.coefficients(sine, wavelength, seconds[rows])
-                loss, share = self.water.waves.state(seconds[rows], wavelength)[0], wet
+                share = wet * np.exp(-0.5 * (4.0 * np.pi / wavelength * self.water.state(seconds[rows], wavelength)[0] * sine) ** 2) * (1.0 - covered)
+                if np.any(covered > 0.0):
+                    solid = self._ice(sine, wavelength, seconds[rows])
+                    return horizontal * share + solid[0] * wet * covered, vertical * share + solid[1] * wet * covered
             else:
-                horizontal, vertical = self.ground["surface"].coefficients(sine, wavelength, seconds[rows])
-                loss, share = self.ground["roughness"], 1.0 - wet
-            share = share * np.exp(-0.5 * (4.0 * np.pi / wavelength * loss * sine) ** 2)
+                horizontal, vertical = self.ground["cover"].coefficients(sine, wavelength, seconds[rows])
+                share = (1.0 - wet) * np.exp(-0.5 * (4.0 * np.pi / wavelength * self.ground["roughness"] * sine) ** 2)
             return horizontal * share, vertical * share
 
         return coefficients
@@ -405,7 +445,11 @@ class Landscape(Effect):
         code, phase, cn0 = (np.zeros(links.shape) for _ in range(3))
         begun = links.seconds + self._begin
         seconds = begun[links.epoch_index] + links.shift
-        height, level = amount(self.height, seconds), self._level(seconds)
+        height, level, snow = amount(self.height, seconds), self._level(seconds), self._rise(seconds)
+        if links.shift == 0.0:
+            tall = max([float(np.max(g["canopy"].height(begun))) for g in self._grounds() if g["canopy"] is not None], default=0.0)
+            if tall >= np.min(amount(self.height, begun)):
+                raise ValueError(f"landscape: the plants grow to {tall:.2f} m, up to the antenna")
         e = links.elevation + (bending(links.elevation, self.pressure, self.temperature) if self.bending else 0.0)
         s = np.sin(e)
         enu = np.column_stack([np.cos(e) * np.sin(links.azimuth), np.cos(e) * np.cos(links.azimuth), s])
@@ -434,7 +478,7 @@ class Landscape(Effect):
                     key = sat, n, round(f)
                     if key not in self._known:                                                         # a moment before and after the epoch the slow part is the same
                         self._known[key] = self._waves(e[part], links.azimuth[part], seconds[part], height[part], C / f, frame)
-                    if any(wave.size != part.size for wave, *_ in self._known[key]):                    # a satellite rises or sets within these milliseconds
+                    if any(wave.size != part.size for _, wave, *_ in self._known[key]):                    # a satellite rises or sets within these milliseconds
                         continue
                     if round(f) not in extra:
                         extra[round(f)] = self._everything(self._known[key], part, enu, s, height, seconds, level, C / f, frame, eta)
@@ -448,9 +492,9 @@ class Landscape(Effect):
                     a, h = links.azimuth[part], height[part]
                     if not self.open:
                         plane = self._shape.plane(float(np.median(h)), float(np.angle(np.mean(np.exp(1j * a)))))
-                        r = np.minimum((h - plane[0]) / np.tan(e[part]), 1e4)
+                        r = np.clip((h - snow[part] - plane[0]) / np.tan(e[part]), 0.0, 1e4)
                         x, y = r * np.sin(a), r * np.cos(a)
-                        above[part] = np.where(self.wet(x, y, level[part]) > 0.0, np.nan, h - self.relief(x, y))
+                        above[part] = np.where(self.wet(x, y, level[part]) > 0.0, np.nan, h - snow[part] - self.relief(x, y))
                     if self.water is not None:
                         r = np.clip((h - level[part]) / np.tan(e[part]), 0.0, 1e4)
                         above[part] = np.where(self.wet(r * np.sin(a), r * np.cos(a), level[part]) > 0.0, h - level[part], above[part])
@@ -469,20 +513,28 @@ class Landscape(Effect):
             table = {"antenna_height": amount(self.height, begun)}
             if self.water is not None:
                 table.update(self.water.table(begun))
+            if self.snow is not None and not self.open:
+                table.update({f"snow_{name}": v for name, v in self.snow.table(begun).items()})
             for name, g in [("ground", self.ground)] + [(f"patch{n}", p.ground) for n, p in enumerate(self.patches, 1)]:
                 water = g["surface"].water(begun)
                 if water is not None and not self.open:
                     table[f"moisture_{name}"] = water
+                if g["canopy"] is not None:
+                    table[f"canopy_height_{name}"], table[f"canopy_water_{name}"] = g["canopy"].height(begun), g["canopy"].water(begun)
             links.notes["environment"] = table
         return Contribution(code=code, phase=phase, cn0=cn0, lost=lost)
 
     def _everything(self, parts, rows, enu, sine, height, seconds, level, wavelength: float, frame, eta) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Detours and waves (n, r) at the epochs, relative to the free direct wave, and the direct wave (n,)."""
         detours, waves, direct = [], [], np.ones(rows.size, dtype=complex)
-        for wave, base, power in parts:
-            detours.append(2.0 * (height[rows] - base if power is None else height[rows] - level[rows]) * sine[rows])
-            if power is not None:
-                state = self.water.waves.state(seconds[rows], wavelength)[0]
+        covered = self.water.covered(seconds[rows]) if self.water is not None else 0.0
+        for kind, wave, base, power in parts:
+            detours.append(2.0 * (height[rows] - (level[rows] if kind != "land" else base)) * sine[rows])
+            if kind == "ice":
+                wave = wave * covered
+            if kind == "water":
+                wave, power = wave * (1.0 - covered), power * (1.0 - covered) ** 2
+                state = self.water.state(seconds[rows], wavelength)[0]
                 if eta is None:
                     wave = wave * np.exp(-0.5 * (4.0 * np.pi / wavelength * state * sine[rows]) ** 2)
                 else:
