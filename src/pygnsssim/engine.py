@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,7 @@ from pygnsslab.io.rinex_obs import ObsData
 from . import __version__, effects
 from .geometry import RATE_STEP, observe
 from .motion.trajectory import Static, Waypoints, read_trajectory
+from .products.collection import ProductSet
 from .randomness import RandomStreams
 from .receiver.clock import ReceiverClock
 from .scenario.config import DEFAULT_SIGNALS, Receiver, Scenario
@@ -60,13 +62,19 @@ class Simulation:
     def __iter__(self):
         return iter(self.receivers.values())
 
+    @cached_property
+    def products(self) -> ProductSet:
+        """Orbits, clocks and biases as the user knows them."""
+        return ProductSet(self.world, RandomStreams(self.scenario.seed).child("products"))
+
     @property
     def first(self) -> ReceiverData:
         """The first (or only) receiver."""
         return next(iter(self.receivers.values()))
 
     def write(self, folder=".", truth: str = "npz", version: float = 3.05) -> list[Path]:
-        """Write a RINEX observation file and a truth file for every receiver, and a record of the simulation (``.json``).
+        """Write a RINEX observation file and a truth file for every receiver, the product files that the scenario names, and a record of the
+        simulation (``.json``).
 
         ``truth``: ``"npz"``, ``"csv"`` or ``"none"``.
         """
@@ -78,7 +86,9 @@ class Simulation:
             out.append(write_rinex_obs(data.observations, folder / f"{stem}.rnx", version, f"pygnsssim {__version__}", "PyGNSSLab"))
             if truth != "none":
                 out.append(data.truth.write(folder / f"{stem}_truth.{truth}"))
-        record = {"program": f"pygnsssim {__version__}", "numpy": np.__version__, "scenario": self.scenario.to_dict(), "input": self.world.files}
+        out += self.products.write(folder)
+        record = {"program": f"pygnsssim {__version__}", "numpy": np.__version__, "scenario": self.scenario.to_dict(), "input": self.world.files,
+                  "messages": self.world.messages}
         path = folder / f"{self.scenario.name}.json"
         path.write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
         return [*out, path]

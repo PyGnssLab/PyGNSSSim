@@ -1,0 +1,26 @@
+# One day of an IGS station at the geodetic level.  Downloads the final products of CODE and the VMF3 grids of the day.
+[scenario]
+name = "ppp"
+start = 2026-06-01T00:00:00
+duration = "24h"
+interval = 30
+seed = 1
+
+[space]
+systems = "GE"
+orbits = "precise"
+
+[products]
+files = ["sp3", "clk", "bia", "erp", "nav"]
+accuracy = "exact"                      # or "final", "rapid", ...
+
+[[receiver]]
+name = "ISTA"
+position = [41.1045, 29.0193, 147.2]
+antenna = "LEIAR25.R4      LEIT"
+
+[receiver.clock]
+oscillator = "tcxo"
+
+[effects.troposphere]
+model = "vmf3"

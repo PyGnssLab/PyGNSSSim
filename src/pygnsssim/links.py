@@ -90,6 +90,15 @@ class Links:
         return np.einsum("ijn,nj->ni", rot[:, :, self.epoch_index], self.direction)
 
     @cached_property
+    def receiver_axes(self) -> tuple[np.ndarray, np.ndarray]:
+        """Unit vectors of the antenna of the receiver by epoch: its mark (north) and the direction to the left of it (E, 3)."""
+        lat, lon, _ = self.geodetic
+        sl, cl, so, co = np.sin(lat), np.cos(lat), np.sin(lon), np.cos(lon)
+        north = np.column_stack([-sl * co, -sl * so, cl])
+        west = np.column_stack([so, -co, np.zeros_like(so)])
+        return north, west
+
+    @cached_property
     def elevation(self) -> np.ndarray:
         """Elevation of the satellite [rad]."""
         return np.arctan2(self.enu[:, 2], np.hypot(self.enu[:, 0], self.enu[:, 1]))

@@ -64,3 +64,38 @@ def test_budget(quiet):
     c = close_spp(quiet, bands={"G": ("1",), "E": ("1",)}, ionosphere="klobuchar")                # the Shapiro delay remains
     assert lines["shapiro"].position_mean == pytest.approx(c.mean, abs=1e-3)
     assert lines["ionosphere"].position_mean[2] > 1.0
+
+
+def test_ppp_with_integer_ambiguities(precise):
+    """Everything together: antennas, wind-up, tides, biases, clocks.  The position comes back to a tenth of a millimetre."""
+    from pygnsssim.analysis.closure import close_ppp
+
+    c = close_ppp(precise, ambiguity_resolution=True)
+    assert c.solution.info["final_fixed"]
+    assert np.all(np.abs(c.final) < 1.5e-4)
+
+
+def test_ppp_with_noise_and_with_an_effect_left_out(zimm):
+    from pygnsssim.analysis.closure import close_ppp
+
+    c = close_ppp(ps.simulate(zimm), ambiguity_resolution=True)
+    assert np.all(np.abs(c.final) < [3e-3, 3e-3, 8e-3])
+    wrong = close_ppp(ps.simulate(zimm, without=("noise", "phase-windup")))
+    assert np.linalg.norm(wrong.final) > 4e-3
+
+
+def test_ppp_with_errors_of_the_products(zimm):
+    """Orbit and clock errors of a real product line give centimetres after three hours, not millimetres."""
+    from pygnsssim.analysis.closure import close_ppp
+
+    zimm["products"]["accuracy"] = "final"
+    c = close_ppp(ps.simulate(zimm, without=("noise",)))
+    assert 1e-3 < np.linalg.norm(c.final) < 0.06
+
+
+def test_glonass_and_the_other_constellations(baseline):
+    """Point positions with every constellation, GLONASS with its channels."""
+    baseline["space"]["systems"] = "GREC"
+    sim = ps.simulate(baseline, without=("noise", "shapiro"))
+    for systems in ("GR", "GC"):
+        assert np.nanmax(np.abs(close_spp(sim, systems=systems).epochs)) < 1e-3

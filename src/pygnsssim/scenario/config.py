@@ -33,8 +33,12 @@ from pathlib import Path
 import numpy as np
 from pygnsslab.coords import geodetic_to_ecef
 
-#: effects that every simulation has unless they are switched off
-DEFAULT_EFFECTS = ("group-delay", "shapiro", "troposphere", "ionosphere", "signal-strength", "noise")
+#: effects that a simulation has unless they are switched off, by the level of detail
+DEFAULT_EFFECTS = {
+    "basic": ("group-delay", "shapiro", "troposphere", "ionosphere", "signal-strength", "noise"),
+    "geodetic": ("group-delay", "shapiro", "troposphere", "ionosphere", "signal-strength", "noise", "satellite-antenna", "receiver-antenna",
+                 "phase-windup", "solid-earth-tide", "pole-tide", "satellite-bias", "receiver-bias"),
+}
 
 #: signals that are simulated if the scenario does not name others: band and tracking attribute of RINEX 3
 DEFAULT_SIGNALS = {
@@ -70,10 +74,36 @@ class Space:
     nav: str | list = "auto"
     sp3: str | list = "auto"
     clk: str | list = "auto"
+    #: "source": the clocks of the orbit source; "simulated": clocks with the noise of the real ones, see :mod:`pygnsssim.space.clocks`
+    clocks: str = "source"
     ionex: str | list = "auto"
+    antex: str | list = "auto"
+    #: attitude quaternions (ORBEX), biases (SINEX-BIAS), Earth rotation parameters; "none": nominal attitude, no biases, no polar motion
+    attitude: str | list = "auto"
+    bias: str | list = "auto"
+    erp: str | list = "auto"
     #: analysis centre of downloaded products
     center: str = "COD"
     exclude: list = field(default_factory=list)
+
+
+@dataclass
+class Products:
+    """What the user of the simulated data knows: product files, with errors if wanted."""
+
+    #: "nav", "sp3", "clk", "bia", "erp"
+    files: list = field(default_factory=list)
+    #: "exact", "final", "rapid", "ultra-observed", "ultra-predicted", or settings of :class:`pygnsssim.products.errors.Accuracy`
+    accuracy: str | dict = "exact"
+    orbit_interval: float = 900.0
+    clock_interval: float = 30.0
+
+    def __post_init__(self):
+        self.files = [self.files] if isinstance(self.files, str) else list(self.files)
+        self.orbit_interval, self.clock_interval = seconds_of(self.orbit_interval), seconds_of(self.clock_interval)
+        for f in self.files:
+            if f not in ("nav", "sp3", "clk", "bia", "erp"):
+                raise ValueError(f"[products]: unknown file {f!r}; available: nav, sp3, clk, bia, erp")
 
 
 @dataclass
@@ -116,7 +146,10 @@ class Scenario:
     duration: float = 3600.0
     interval: float = 30.0
     seed: int = 1
+    #: "basic", "geodetic", or "auto": geodetic if the orbits are precise.  Decides which effects are active by default
+    level: str = "auto"
     space: Space = field(default_factory=Space)
+    products: Products = field(default_factory=Products)
     receivers: list[Receiver] = field(default_factory=list)
     effects: dict = field(default_factory=dict)
     #: folder of the scenario file; relative paths start there
@@ -127,6 +160,10 @@ class Scenario:
         self.duration, self.interval = seconds_of(self.duration), seconds_of(self.interval)
         if self.interval <= 0 or self.duration < 0:
             raise ValueError("the interval must be positive and the duration must not be negative")
+        if self.level == "auto":
+            self.level = "geodetic" if self.space.orbits == "precise" else "basic"
+        if self.level not in DEFAULT_EFFECTS:
+            raise ValueError(f"[scenario]: unknown level {self.level!r}; available: auto, {', '.join(DEFAULT_EFFECTS)}")
         if not self.receivers:
             raise ValueError("a scenario needs at least one receiver")
         names = [r.name for r in self.receivers]
@@ -150,7 +187,7 @@ class Scenario:
 
     def effect_options(self, receiver: Receiver) -> dict[str, dict]:
         """Name -> options of the effects of one receiver, in no particular order."""
-        out: dict[str, dict] = {n: {} for n in DEFAULT_EFFECTS}
+        out: dict[str, dict] = {n: {} for n in DEFAULT_EFFECTS[self.level]}
         for source in (self.effects, receiver.effects):
             for name, options in source.items():
                 options = dict(options)
@@ -167,15 +204,16 @@ class Scenario:
         data = dict(data)
         head = dict(data.pop("scenario", {}))
         space = _build(Space, data.pop("space", {}), "space")
+        products = _build(Products, data.pop("products", {}), "products")
         receivers = [_build(Receiver, r, "receiver") for r in data.pop("receiver", [])]
         effects = dict(data.pop("effects", {}))
         if data:
-            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, receiver, effects")
-        known = {f.name for f in dataclasses.fields(cls)} - {"space", "receivers", "effects", "folder"}
+            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, products, receiver, effects")
+        known = {f.name for f in dataclasses.fields(cls)} - {"space", "products", "receivers", "effects", "folder"}
         for k in head:
             if k not in known:
                 raise ValueError(f"[scenario]: unknown setting {k!r}; available: {', '.join(sorted(known))}")
-        return cls(**head, space=space, receivers=receivers, effects=effects, folder=Path(folder))
+        return cls(**head, space=space, products=products, receivers=receivers, effects=effects, folder=Path(folder))
 
     @classmethod
     def read(cls, path) -> Scenario:
@@ -186,9 +224,9 @@ class Scenario:
 
     def to_dict(self) -> dict:
         """The inverse of :meth:`from_dict`, with all settings."""
-        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed")}
+        head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "level")}
         head["start"] = str(self.start)
-        return {"scenario": head, "space": dataclasses.asdict(self.space),
+        return {"scenario": head, "space": dataclasses.asdict(self.space), "products": dataclasses.asdict(self.products),
                 "receiver": [{k: v for k, v in dataclasses.asdict(r).items() if v is not None} for r in self.receivers],
                 "effects": {k: dict(v) for k, v in self.effects.items()}}
 

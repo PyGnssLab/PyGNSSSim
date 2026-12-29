@@ -3,7 +3,7 @@
 | version | content | accepted when | state |
 |---|---|---|---|
 | 0.1 | engine, effects, scenario files, orbits, motion, atmosphere, clock, noise, RINEX, truth, command line | point positioning and baselines close; switching off one effect leaves the others unchanged to the last bit | done |
-| 0.2 | antennas, phase wind-up, tides, biases, all constellations, product files with errors, visibility | PPP with integer ambiguities closes to about 1 mm; the products are read by RTKLIB | |
+| 0.2 | antennas, phase wind-up, tides, biases, all constellations, product files with errors, visibility | PPP with integer ambiguities closes to about 1 mm; the products are read by RTKLIB | done |
 | 0.3 | signal strength, tracking noise, cycle slips, multipath, turbulence, scintillation, NeQuick G, receiver profiles | statistics agree with real stations | |
 | 0.4 | vehicles, attitude, several antennas, IMU, networks of base stations, RTCM, disturbed ionosphere | GNSS with IMU and network RTK close | |
 | 0.5 | Monte Carlo, parameter sweeps, labelled data sets, smartphones, long-term motion, notebooks | errors agree with their covariance | |

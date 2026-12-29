@@ -60,9 +60,17 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--kind", choices=("code", "phase"), default="code")
     q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
     q = scenario("close", "simulate, compute the position with pygnsslab, compare with the truth")
-    q.add_argument("--engine", choices=("spp", "rtk"), default="spp")
+    q.add_argument("--engine", choices=("spp", "ppp", "ppp-ar", "rtk"), default="spp")
     q.add_argument("--rover", help="receiver to compute (default: the first; rtk: the second)")
     q.add_argument("--base", help="base station of a baseline (default: the first)")
+    q = sub.add_parser("sky", help="visible satellites and DOP values at a place", description="Visible satellites and DOP values at a place.")
+    q.add_argument("place", nargs="+", type=float, metavar="NUMBER", help="latitude, longitude [deg] and ellipsoidal height [m] (default 0)")
+    q.add_argument("--date", required=True, help="day or start time, GPS time")
+    q.add_argument("--duration", default="24h")
+    q.add_argument("--systems", default="GRECJ")
+    q.add_argument("--mask", type=float, default=10.0, help="elevation mask [deg]")
+    q.add_argument("--nav", default="auto", help="navigation file (default: download)")
+    q.add_argument("--session", type=float, help="find the best time for a session of so many minutes")
     sub.add_parser("effects", help="list all effects and their options")
     q = sub.add_parser("new", help="write an example scenario")
     q.add_argument("path", nargs="?", default="scenario.toml")
@@ -76,6 +84,27 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, FileNotFoundError, FileExistsError) as e:
         print(f"pygnsssim: {e}", file=sys.stderr)
         return 1
+
+
+def _sky(args) -> int:
+    from pathlib import Path as _Path
+
+    from .analysis.sky import format_sky, sky
+    from .engine import simulate
+
+    if len(args.place) not in (2, 3):
+        raise ValueError("sky: latitude, longitude and optionally the height are needed")
+    result = simulate({
+        "scenario": {"name": "sky", "start": args.date, "duration": args.duration, "interval": 300},
+        "space": {"systems": args.systems, "nav": args.nav if args.nav == "auto" else str(_Path(args.nav).resolve())},
+        "receiver": [{"name": "SKY", "position": [*args.place, 0.0][:3], "elevation_mask": args.mask}],
+    }, without=("noise", "troposphere", "ionosphere", "group-delay", "shapiro"))
+    s = sky(result.first.truth.links)
+    print(format_sky(s))
+    if args.session:
+        a, b, pdop = s.best_time(args.session)
+        print(f"best session of {args.session:g} minutes: {str(a)[:16]} to {str(b)[:16]}, mean PDOP {pdop:.2f}")
+    return 0
 
 
 def _run(args) -> int:
@@ -95,6 +124,8 @@ def _run(args) -> int:
     from .engine import simulate
     from .scenario.config import Scenario
 
+    if args.command == "sky":
+        return _sky(args)
     scenario = Scenario.read(args.scenario)
     if args.seed is not None:
         scenario.seed = args.seed
@@ -108,13 +139,15 @@ def _run(args) -> int:
         for data in result:
             print(format_budget(budget(data.truth, args.kind, args.column), f"{data.config.name}: {args.kind}, signal {args.column}"))
     else:
-        from .analysis.closure import close_rtk, close_spp
+        from .analysis.closure import close_ppp, close_rtk, close_spp
 
         names = list(result.receivers)
         if args.engine == "rtk":
             if len(names) < 2:
                 raise ValueError("a baseline needs two receivers")
             print(close_rtk(result, args.rover or names[1], args.base or names[0]))
+        elif args.engine.startswith("ppp"):
+            print(close_ppp(result, args.rover, ambiguity_resolution=args.engine == "ppp-ar"))
         else:
             print(close_spp(result, args.rover))
     return 0

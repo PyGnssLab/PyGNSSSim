@@ -68,6 +68,12 @@ def _marker(data) -> np.ndarray:
     return xyz - _offset(xyz, np.array([delta[1], delta[2], delta[0]], dtype=float))
 
 
+def _tide_free_marker(data) -> np.ndarray:
+    """Positions of the marker without tides, as programs report them."""
+    marker = data.config.marker()
+    return np.tile(marker, (data.truth.links.epochs.size, 1)) if marker is not None else _marker(data)
+
+
 def close_spp(simulation: Simulation, receiver: str | None = None, troposphere=None, **settings) -> Closure:
     """Single point positioning with the troposphere model ``troposphere`` (default: standard atmosphere, Niell).
 
@@ -82,6 +88,26 @@ def close_spp(simulation: Simulation, receiver: str | None = None, troposphere=N
     nav = world.nav if simulation.scenario.space.nav else None
     s = spp(data.observations, world.orbits, nav=nav, config=config)
     return Closure("SPP", data.config.name, _difference(s.xyz, data.truth.links.receiver_xyz), solution=s)
+
+
+def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=None, **settings) -> Closure:
+    """Precise point positioning with the products of the simulation, i.e. with their errors.
+
+    ``settings`` are those of :class:`pygnsslab.positioning.ppp.PPPConfig`, e.g. ``ambiguity_resolution=True`` or ``mode="kinematic"``.
+    """
+    from pygnsslab.positioning.ppp import PPPConfig, ppp
+
+    data = simulation[receiver] if receiver else simulation.first
+    world, products = simulation.world, simulation.products
+    settings.setdefault("systems", simulation.scenario.space.systems)
+    name = "PPP-AR" if settings.get("ambiguity_resolution") else "PPP"
+    s = ppp(data.observations, products.orbits, antex=world.antex, bias=products.bias, erp=world.erp, attitude=world.attitude, gpt=troposphere,
+            config=PPPConfig(**settings))
+    truth = _tide_free_marker(data)
+    static = settings.get("mode", "static") == "static"
+    final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if static and s.final_xyz is not None else None
+    fixed = s.extra.get("fixed")
+    return Closure(name, data.config.name, _difference(s.xyz, truth), final, float(np.mean(fixed)) if fixed is not None else None, s)
 
 
 def close_rtk(simulation: Simulation, rover: str, base: str, **settings) -> Closure:

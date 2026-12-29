@@ -59,13 +59,15 @@ class ReceiverClock:
     """Offset of the receiver clock as a function of time.
 
     ``oscillator``: a name of :data:`OSCILLATORS`, an :class:`Oscillator`, or ``None`` for no noise.  ``offset`` [s], ``drift``
-    [s/s] and ``aging`` [1/s] are the deterministic part.
+    [s/s] and ``aging`` [1/s] are the deterministic part.  ``table``: known offsets, rows [seconds, offset in s], linear in between, instead of
+    a simulated clock.
     """
 
     oscillator: str | Oscillator | None = "tcxo"
     offset: float = 0.0
     drift: float = 0.0
     aging: float = 0.0
+    table: list | None = None
 
     def __post_init__(self):
         if isinstance(self.oscillator, str):
@@ -81,6 +83,10 @@ class ReceiverClock:
     def simulate(self, seconds: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
         """Offsets [s] and fractional frequency offsets at the times ``seconds`` (ascending)."""
         t = np.asarray(seconds, dtype=float)
+        if self.table is not None:
+            node, value = np.asarray(self.table, dtype=float).T
+            rate = np.diff(value) / np.diff(node)
+            return np.interp(t, node, value), rate[np.clip(np.searchsorted(node, t, side="right") - 1, 0, rate.size - 1)]
         x = self.offset + self.drift * t + 0.5 * self.aging * t**2
         y = self.drift + self.aging * t
         if self.oscillator is None or t.size < 2:

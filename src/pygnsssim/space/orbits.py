@@ -44,9 +44,11 @@ def precise(sp3, clk=None) -> PreciseEphemeris:
 
 def satellites_of(orbits) -> list[str]:
     """Names of all satellites of an orbit source."""
-    if hasattr(orbits, "satellites"):
+    if hasattr(type(orbits), "satellites") or "satellites" in vars(orbits):
         value = orbits.satellites
         return sorted(value() if callable(value) else value)
+    if hasattr(orbits, "source"):
+        return satellites_of(orbits.source)
     if hasattr(orbits, "nav"):
         return sorted(s for s in orbits.nav.satellites if orbits.has(s))
     return sorted(str(s) for s in orbits.sp3.sats if orbits.has(str(s)))
