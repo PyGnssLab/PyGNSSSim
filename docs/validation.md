@@ -184,11 +184,12 @@ Below the snow the ice reflects as well; this moves the height a little towards 
 
 | check | result |
 |---|---|
+| numerical example of the reference algorithm (ARAIM TSG, 2019, appendix D), a test | variances, thresholds and biases equal in all digits; vertical level 18.29 m (18.3), horizontal 13.41 m (13.45, with a tolerance of 0.05 m per coordinate) |
 | level without faults and biases, a million random draws | the risk is 1.01 times the permitted one |
 | hazard with the worst size of every fault, probabilities raised to 0.001 | at most 0.07 times the permitted one: the bound is safe, not sharp |
 | false warnings | 1.0 %, permitted 2 % |
-| GPS alone, 288 places, 4 January 2023: vertical level below 35 m | 73 % or 92 % of the time, without or with the four satellites whose accuracy the paper does not state; Yan et al. (2026) publish about 86 % |
-| GPS and Galileo for a day, real broadcast ephemerides against precise orbits, faults of clocks a thousand times more frequent than stated | 35 of 35 epochs with a fault found, no false warning, no error above the protection level; available 88 % of the time, with exclusion 99.7 % |
+| GPS alone, 288 places, 4 January 2023: vertical level below 35 m | 74 % or 93 % of the time, without or with the four satellites whose accuracy the paper does not state; Yan et al. (2026) publish about 86 % |
+| GPS and Galileo for a day, real broadcast ephemerides against precise orbits, faults of clocks a thousand times more frequent than stated | 35 of 35 epochs with a fault found, no false warning, no error above the protection level; available 88 % of the time, with exclusion 99.3 % |
 
 ## Corrections by satellite
 

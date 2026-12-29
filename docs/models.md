@@ -48,15 +48,15 @@ Which model stands behind which effect, where it is implemented, and how it was 
 | `phone-tracking` | errors of a telephone by the strength of the signal: smooth random process plus white noise, interruptions of the phase | own measurement with the data of Grenier et al. (2023): `validation/smartphones.py` | `receiver/phone.py`, `receiver/strength.py` | the same statistics for the simulation and four telephones |
 | `horizon`, `cycle-slips`, `data-gaps`, `channels` | tables and random events | | `environment/horizon.py`, `receiver/tracking.py` | counts in the tests |
 | smoothing of the code with the phase | recursive filter | Hauschild (2017b) | `engine.py` | variance of the filter |
-| `faults` | jumps and ramps of clocks, movement of satellites, wrong or unhealthy ephemerides, at given times or at random | Yan et al. (2026); IS-GPS-200N | `space/faults.py` | closed forms; number and duration of random faults |
+| `faults` | jumps and ramps of clocks, movement of satellites, wrong or unhealthy ephemerides, at given times or at random | ARAIM TSG (2019); IS-GPS-200N | `space/faults.py` | closed forms; number and duration of random faults |
 | `interference` | effective carrier-to-noise density with spectral separation coefficients; free-space loss | ITU-R M.1831; Kaplan and Hegarty (2017) | `environment/interference.py` | coefficients of the recommendation; closed forms of simple spectra |
 | `spoofing` | ranges of a false place, shift of the time, equal strengths | Psiaki and Humphreys (2016) | `environment/spoofing.py` | point positioning finds the false place |
-| integrity | chi-square test of the residuals; solution separation and protection levels of advanced RAIM | Yan et al. (2026), after Blanch et al. (2015); GMV (2012) | `experiments/integrity.py` | Monte Carlo; published availability |
+| integrity | chi-square test of the residuals; solution separation and protection levels of advanced RAIM | ARAIM TSG (2019) | `experiments/integrity.py` | numerical example of the document; Monte Carlo; published availability |
 | Galileo High Accuracy Service | messages of type 1, Reed-Solomon code, pages | Galileo HAS SIS ICD | `products/has.py` | example of the document bit by bit; cssrlib |
 | SBAS for L1 | messages 1 to 5, 7, 18, 25, 26 | open source of RTKLIB; Porras Sánchez and Pisonero Berges (2006) | `products/sbas.py` | RTKLIB computes positions with them |
 | ranging codes | C/A by shift registers, Galileo E1-B and E1-C from memory | IS-GPS-200N; Galileo OS SIS ICD | `signals/codes.py` | first chips of the document; correlation; balance |
 | navigation message bits | LNAV with parity, I/NAV with checksum, convolutional code and interleaving | IS-GPS-200N, 20.3; Galileo OS SIS ICD, 4.1, 4.3, 5.1 | `products/navbits.py` | numerical example of the document; decoded in the tests; GNSS-SDR |
-| samples of L1 and E1 | delay and phase of the truth, BPSK and CBOC, reflected copies, thermal noise, filter, amplifier, quantiser | IS-GPS-200N; Galileo OS SIS ICD, 2.3.3; Kaplan and Hegarty (2017); Gunawardena et al. (2019) | `products/iq.py` | correlation with the codes; known losses of quantisers; GNSS-SDR finds the position |
+| samples of L1 and E1 | delay and phase of the truth, BPSK and CBOC, reflected copies, thermal noise, filter, amplifier, quantiser | IS-GPS-200N; Galileo OS SIS ICD, 2.3.3; Kaplan and Hegarty (2017); ION GNSS SDR Metadata Standard (2020) | `products/iq.py` | correlation with the codes; known losses of quantisers; GNSS-SDR finds the position |
 | `noise` | $\sigma^2 = a^2 + b^2/\sin^2 E$, white | Takasu (2013), RTKLIB `varerr` | `receiver/noise.py` | standard deviation and correlation |
 | motion of the receiver | cubic spline through points | de Boor (1978); Groves (2013) | `motion/trajectory.py` | SciPy; numerical derivative |
 | motion of vehicles | speed profile with limits of speed, acceleration and jerk along a route; coordinated turns of aircraft; waves; steps | Groves (2013); Pierson and Moskowitz (1964); Zijlstra and Hof (1997) | `motion/vehicles.py` | limits, spectrum, specific force in turns |
@@ -85,11 +85,9 @@ Which model stands behind which effect, where it is implemented, and how it was 
 * **Channel of a vehicle.** The parameters were measured at 2.2 GHz in France. The document has wrong labels in the table for villages at 30°; the rows were assigned by the sizes of their numbers.
 * **Interference.** The noise density -201.5 dB(W/Hz) is the typical value of ITU-R M.1831. Buildings, terrain and the horizon do not hide a transmitter (`loss` does); the lines in the spectrum of the C/A code are not modelled;
   how a receiver limits strong signals is not modelled either.
-* **Integrity.** The noise of a receiver on an aircraft, 0.15 + 0.43 exp(-E / 6.9°) m, joins the limits 0.36 m and 0.15 m of the standard for the weakest and the strongest signal; the formula itself was not found in an open
-  document. The probabilities and risks are those of Yan et al. (2026), table 3.
+* **Integrity.** Probabilities and permitted risks are the preliminary values of ARAIM TSG (2019) for approaches with vertical guidance (LPV-200).
 * **Samples.** The other signals of the satellites (P(Y), M, L1C, PRS) are left out; their power would raise the noise a little. The amplifier has a constant level. In the messages the almanac is missing: subframe 5 and most
-  pages of subframe 4 are those of unused satellites, and Galileo sends the spare word 0 in place of the words 7 to 10 and 16 to 20. The metadata file follows two published examples; the text of the standard was not available, so
-  the names of its encodings were not checked.
+  pages of subframe 4 are those of unused satellites, and Galileo sends the spare word 0 in place of the words 7 to 10 and 16 to 20.
 * **Telephones.** Four models on an open roof. In a hand, a pocket or between houses the errors are larger (`scale`). How long an interruption of the phase lasts (5 s) is a choice.
 * **Own satellites.** The antenna of the receiver in the link budget is a typical patch antenna (4 dBi at the zenith, -4 dBi at 10°), the noise temperature 400 K. The density of the atmosphere is that of mean solar
   activity; `density` scales it.

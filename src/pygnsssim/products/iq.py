@@ -22,7 +22,7 @@ References
 ----------
 * IS-GPS-200N (2022): 3.3; Galileo OS SIS ICD (2023): 2.3.3
 * Kaplan and Hegarty (2017): front end, quantisation
-* Gunawardena et al. (2019): examples of metadata files of the ION GNSS SDR Metadata Standard, figures 5 and 9
+* ION GNSS SDR Metadata Standard (2020): description of the files
 
 Full entries: ``docs/references.md``.
 """
@@ -318,7 +318,7 @@ def simulate_signals(scenario, receiver: str | None = None):
 
 
 def write_iq(path, scenario, front_end: FrontEnd | None = None, receiver: str | None = None, noise: bool = True, workers: int | None = None) -> Path:
-    """Write the samples for the whole duration of a scenario, and a metadata file (``.sdrx``) for whole numbers.
+    """Write the samples for the whole duration of a scenario, and a metadata file (``.sdrx``).
 
     Complex samples are written as pairs I, Q.  Values of 1 to 8 bits take one byte each, 9 to 16 bits two bytes (little endian), 32 bits are floating point
     numbers.  ``noise``: with thermal noise.  Returns the path of the samples.
@@ -349,43 +349,60 @@ def write_iq(path, scenario, front_end: FrontEnd | None = None, receiver: str | 
             with ProcessPoolExecutor(workers) as pool:
                 for part in pool.map(_chunk, jobs):
                     fh.write(part.tobytes())
-    if end.bits != 32:
-        write_metadata(path.with_suffix(".sdrx"), path, end, sim.scenario.epochs[0])
+    write_metadata(path.with_suffix(".sdrx"), path, end, sim.scenario.epochs[0])
     return path
 
 
 def write_metadata(path, samples: Path, end: FrontEnd, start) -> Path:
-    """Description of the samples in the form of the ION GNSS SDR Metadata Standard, after the published examples."""
+    """Description of the samples after the ION GNSS SDR Metadata Standard (2020).
+
+    The values are described as they are stored, as numbers in two's complement with 8 or 16 bits or as floating point numbers; how many levels the quantiser has is a
+    comment.
+    """
     from pygnsslab import gtime
 
-    size = 1 if end.bits <= 8 else 2
+    size = end.dtype().itemsize
     count = 1 if end.real else 2
     text = f"""<?xml version="1.0" encoding="UTF-8"?>
 <metadata xmlns="http://www.ion.org/standards/sdrwg/schema/metadata.xsd">
   <system id="PyGNSSSim">
     <comment format="text">SIMULATED DATA, NOT RECEIVED</comment>
     <freqbase format="Hz">{end.rate:.6f}</freqbase>
+    <equipment>PyGNSSSim</equipment>
+    <source id="Simulator">
+      <type>Simulator</type>
+      <polarization>RHCP</polarization>
+    </source>
   </system>
   <band id="L1">
     <centerfreq format="Hz">{CARRIER:.6f}</centerfreq>
     <translatedfreq format="Hz">{end.intermediate:.6f}</translatedfreq>
+    <delaybias format="sec">0.0</delaybias>
     <bandwidth format="Hz">{end.width:.6f}</bandwidth>
   </band>
   <lane id="L1">
+    <bandsrc idband="L1" idsrc="Simulator"/>
     <system id="PyGNSSSim"/>
     <block>
       <cycles>0</cycles>
+      <sizeheader>0</sizeheader>
+      <sizefooter>0</sizefooter>
       <chunk>
         <sizeword>{size}</sizeword>
         <countwords>{count}</countwords>
-        <endian>{'Little' if size > 1 else 'Undefined'}</endian>
+        <endian>Little</endian>
+        <padding>None</padding>
+        <wordshift>Left</wordshift>
         <lump>
           <stream id="L1">
+            <comment format="text">quantiser: {'none' if end.bits == 32 else f'{end.bits} bits'}</comment>
             <ratefactor>1</ratefactor>
-            <quantization>{end.bits}</quantization>
+            <quantization>{8 * size}</quantization>
             <packedbits>{8 * size * count}</packedbits>
+            <alignment>Undefined</alignment>
+            <shift>Left</shift>
             <format>{'IF' if end.real else 'IQ'}</format>
-            <encoding>TCA</encoding>
+            <encoding>{'FP' if end.bits == 32 else 'TC'}</encoding>
             <band id="L1"/>
           </stream>
         </lump>

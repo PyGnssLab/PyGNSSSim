@@ -211,13 +211,34 @@ def test_distributions():
 
 def test_hypotheses(sky):
     """All probabilities together give one."""
-    risk = Risk(satellite=1e-3, constellation=1e-2, rest=0.0)
-    found, rest = hypotheses(sky[1], risk)
+    found, rest = hypotheses(sky[1], Risk(satellite=1e-3, constellation=1e-2, rest=0.0))
     nothing = 0.999**14 * 0.99**2
     singles = [p for p, gone in found if len(gone) == 1]
-    assert 1.0 <= sum(p for p, _ in found) + rest + nothing < 1.002 and len(singles) == 14 and singles[0] == pytest.approx(1e-3)
+    assert sum(p for p, _ in found) + rest + nothing == pytest.approx(1.0, abs=1e-12) and 0 < rest < (0.034**3) / 6
+    assert len(found) == 16 + 16 * 15 / 2 and len(singles) == 14 and singles[0] == pytest.approx(nothing * 1e-3 / 0.999)
     few, more = hypotheses(sky[1], Risk())
-    assert len(few) == 16 and 0 < more <= 9e-8
+    assert len(few) == 16 and 0 < more <= 8e-8
+
+
+def test_example_of_the_reference_algorithm():
+    """Numerical example of the description of advanced RAIM (ARAIM TSG, 2019, appendix D): variances, thresholds, biases and protection levels."""
+    g = np.array([[0.0225, 0.9951, -0.0966], [0.6750, -0.6900, -0.2612], [0.0723, -0.6601, -0.7477], [-0.9398, 0.2553, -0.2269], [-0.5907, -0.7539, -0.2877],
+                  [-0.3236, -0.0354, -0.9455], [-0.6748, 0.4356, -0.5957], [0.0938, -0.7004, -0.7075], [0.5571, 0.3088, -0.7709], [0.6622, 0.6958, -0.2780]])
+    integrity = np.array([3.2899, 1.2792, 0.7901, 1.4430, 1.1847, 0.7737, 0.8233, 0.7962, 0.7871, 1.2166])
+    accuracy = np.array([2.9774, 0.9667, 0.4776, 1.1305, 0.8722, 0.4612, 0.5108, 0.4837, 0.4746, 0.9041])
+    e = np.arcsin(-g[:5, 2])                                                                      # the other five have a table for Galileo
+    assert 0.75**2 + airborne_noise(e) ** 2 + troposphere_residual(e) ** 2 == pytest.approx(integrity[:5], abs=2e-4)
+    m = Monitor(-g, [f"G{i:02d}" for i in range(1, 6)] + [f"E{i:02d}" for i in range(1, 6)], np.sqrt(integrity), np.sqrt(accuracy), 0.5, Risk())
+    modes, rest = m.modes
+    assert len(modes) == 12 and rest == pytest.approx(3.45e-8, rel=0.01)
+    for gone, values in ((range(5), (2.4600, 1.4290, 2.8915)), (range(5, 10), (2.4359, 1.4217, 2.0875))):
+        s, limit = next((s, limit) for _, x, s, limit in modes if x.tolist() == list(gone))
+        separation_ = np.sqrt(np.sum(((s - m.solution) * m.ure) ** 2, axis=1))[2]
+        assert (np.sqrt(np.sum((s * m.ura) ** 2, axis=1))[2], separation_, 0.5 * np.abs(s[2]).sum()) == pytest.approx(values, abs=1e-4)
+        assert limit[2] / separation_ == pytest.approx(5.1083, abs=1e-4)
+    assert max(limit[2] for *_, limit in modes) == pytest.approx(7.2998, abs=2e-4) and np.sqrt(np.sum((m.solution[2] * m.ure) ** 2)) == pytest.approx(1.3694, abs=1e-4)
+    # the document permits a tolerance of 0.05 m for every coordinate
+    assert m.protection[2] == pytest.approx(18.3, abs=0.05) and np.hypot(*m.protection[:2]) == pytest.approx(13.45, abs=0.07)
 
 
 def test_levels_without_faults_are_exact(sky):

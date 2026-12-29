@@ -21,9 +21,7 @@ The accuracy of the ranges for the permitted risk (``ura``) is larger than the o
 
 References
 ----------
-* Yan et al. (2026): open description of the baseline algorithm of advanced RAIM, equations (25) to (40), and its parameters, table 3
-* Blanch et al. (2015): origin of this algorithm; not consulted itself
-* GMV (2012): quotes the multipath and the noise of receivers on aircraft from the standards of RTCA
+* ARAIM TSG (2019): reference algorithm of advanced RAIM, sections 4.4 to 4.9, errors of the ranges in appendix A; its numerical example (appendix D) is a test
 
 Full entries: ``docs/references.md``.
 """
@@ -54,7 +52,7 @@ def _quantile(p: float) -> float:
 
 @dataclass
 class Risk:
-    """Permitted probabilities of the vertical and the horizontal coordinate, and prior probabilities of faults (Yan et al., 2026, table 3)."""
+    """Permitted probabilities of the vertical and the horizontal coordinate, and prior probabilities of faults: ARAIM TSG (2019), table 5 and appendix D."""
 
     vertical: float = 9.8e-8
     horizontal: float = 2e-9
@@ -63,7 +61,7 @@ class Risk:
     satellite: float = 1e-5
     constellation: float = 1e-4
     #: hypotheses are left out as long as their probabilities together stay below this value
-    rest: float = 9e-8
+    rest: float = 8e-8
     #: largest number of independent faults at the same time
     simultaneous: int = 2
 
@@ -95,25 +93,28 @@ class Epoch:
 
 
 def hypotheses(names: list[str], risk: Risk) -> tuple[list[tuple[float, np.ndarray]], float]:
-    """Fault hypotheses (probability, satellites that are left out), and the probability of all others."""
-    n = len(names)
+    """Fault hypotheses (probability, satellites that are left out), and the probability of all others.
+
+    The faults of the satellites and of the constellations are independent events.  Their combinations are taken in the order of the number of faults and of their
+    probability until the rest is not more than ``risk.rest``, with at most ``risk.simultaneous`` faults at the same time.
+    """
     systems = np.array([s[0] for s in names])
-    single = [(risk.satellite, frozenset([i])) for i in range(n)]
-    single += [(risk.constellation, frozenset(np.flatnonzero(systems == s).tolist())) for s in dict.fromkeys(systems)] if risk.constellation else []
-    out: dict[frozenset, float] = {}
+    events = [(risk.satellite, (i,)) for i in range(len(names))]
+    if risk.constellation:
+        events += [(risk.constellation, tuple(np.flatnonzero(systems == s).tolist())) for s in dict.fromkeys(systems)]
+    nothing = float(np.prod([1.0 - p for p, _ in events]))
+    out, rest = [], 1.0 - nothing
     for number in range(1, max(risk.simultaneous, 1) + 1):
-        for group in combinations(single, number):
-            p = float(np.prod([g[0] for g in group]))
-            key = frozenset().union(*(g[1] for g in group))
-            out[key] = out.get(key, 0.0) + p
-    # more faults at the same time than looked at: P(N >= n) <= (sum of all p)^n / n!
-    rest, more = 1.0, max(risk.simultaneous, 1) + 1
-    for i in range(1, more + 1):
-        rest *= sum(p for p, _ in single) / i
-    order = sorted(out.items(), key=lambda x: x[1])
-    while order and len(order[0][0]) != 1 and rest + order[0][1] <= risk.rest:
-        rest += order.pop(0)[1]
-    return [(p, np.array(sorted(k), dtype=int)) for k, p in reversed(order)], rest
+        modes = []
+        for group in combinations(events, number):
+            p = nothing * float(np.prod([g[0] / (1.0 - g[0]) for g in group]))
+            modes.append((p, np.array(sorted(set().union(*(g[1] for g in group))), dtype=int)))
+        for p, gone in sorted(modes, key=lambda m: -m[0]):
+            if number > 1 and rest <= risk.rest:
+                break
+            out.append((p, gone))
+            rest = max(rest - p, 0.0)
+    return out, rest
 
 
 @dataclass
@@ -274,14 +275,14 @@ def _upper_gamma(a: float, x: float) -> float:
 
 
 def airborne_noise(elevation, f1: float = 1575.42e6, f2: float = 1176.45e6) -> np.ndarray:
-    """Standard deviation [m] of multipath and noise of a smoothed ionosphere-free pseudorange on an aircraft; ``elevation`` [rad]."""
+    """Standard deviation [m] of multipath and noise of a smoothed ionosphere-free pseudorange on an aircraft, equation (62); ``elevation`` [rad]."""
     e = np.degrees(np.asarray(elevation, dtype=float))
-    multipath, noise = 0.13 + 0.53 * np.exp(-e / 10.0), 0.15 + 0.43 * np.exp(-e / 6.9)
+    multipath, noise = 0.13 + 0.53 * np.exp(-e / 10.0), 0.11 + 0.13 * np.exp(-e / 6.9)
     return np.sqrt((f1**4 + f2**4) / (f1**2 - f2**2) ** 2) * np.hypot(multipath, noise)
 
 
 def troposphere_residual(elevation) -> np.ndarray:
-    """Standard deviation [m] of what a model of the troposphere leaves over: Yan et al. (2026), equation (65), after the standard of RTCA."""
+    """Standard deviation [m] of what a model of the troposphere leaves over: equation (63)."""
     return 0.12 * 1.001 / np.sqrt(0.002001 + np.sin(np.asarray(elevation, dtype=float)) ** 2)
 
 
