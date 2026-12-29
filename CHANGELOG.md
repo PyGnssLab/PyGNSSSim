@@ -2,6 +2,21 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.3.0 (2026-12-29)
+
+Realism: receivers and atmosphere that behave like real ones.
+
+- Level `realistic` and profiles of receivers: `geodetic`, `geodetic-smoothed`, `low-cost`.
+- Noise of the tracking loops from the signal strength and the modulation, adjusted to a zero baseline of real receivers for eleven signals.
+- Strength of more than 30 signals, measured at ten stations; satellites send only the signals of their type.
+- Multipath: reflections at planes with the electrical properties of ground, water, snow and buildings (ITU-R P.527, P.2040), or a random process.
+- Turbulence of the wet troposphere, the same air for all receivers. Scintillation with fading and slips. NeQuick G.
+- Cycle slips, gaps, limited number of channels, horizon and tunnels, smoothing of the code, steering of the receiver clock.
+- Code error of BeiDou-2, deviations of single antennas, attitude of Galileo satellites near noon and midnight.
+- Files: attitude (ORBEX), ionosphere maps (IONEX), RINEX 4 observations.
+- Validation with a zero baseline, ten stations, phase residuals of five stations and the attitude products of CODE.
+- Changed: the levels `geodetic` and `realistic` leave out signals that a satellite does not send.
+
 ## 0.2.0 (2026-12-29)
 
 The geodetic level: observations and products for precise point positioning with integer ambiguities.

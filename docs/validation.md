@@ -29,6 +29,48 @@ those that the receiver measured. Receiver clock, ambiguities, and the wet tropo
 of the effects the real data fit worse, so every one is present in reality with this sign. The influence of pole tide and Shapiro delay is small in this test, because
 the adjusted parameters absorb most of it.
 
+### Noise of the receivers
+
+`validation/zero_baseline.py` uses two receivers of different makes in Wettzell (WTZS, WTZ2) that are connected to the same antenna. In the difference between them only the noise of the
+receivers is left. The formulas of the tracking loops describe how the noise depends on the signal strength; a factor and a slope for each of eleven signals were adjusted with the data of
+2026-10-12. With these numbers the simulated noise agrees with that of another day, 2026-10-15, within 12 % for the code and 8 % for the phase (standard deviation of the
+ratio over 11 signals and all signal strengths, median 1.00).
+
+### Noise and multipath of the code
+
+`validation/receiver_statistics.py` compares seven signals at ten IGS stations with the simulation of the same stations at the level "realistic". Five stations served to choose the
+two numbers of the random multipath, the other five are the test:
+
+| | size of noise and multipath | change within 30 s |
+|---|---|---|
+| stations used for the choice (WTZS, POTS, WTZR, ZIM2, GANP) | simulation / reality = 0.93 ± 14 % | 1.12 ± 23 % |
+| other stations (ONSA, ISTA, MATE, BRUX, HERS) | 1.03 ± 23 % | 1.08 ± 19 % |
+
+(Median and standard deviation of the ratio over all signals and bins of the elevation.) Single stations differ from each other by more than that.
+
+### Residuals of the phase
+
+`validation/phase_residuals.py` removes from the ionosphere-free phase of a real station everything that the noise-free simulation contains, then clock, ambiguities and troposphere. The same
+is done with a simulation of the level "realistic" in the place of the real data. RMS of six hours, in millimetres:
+
+| station | receiver | real: 10-15° | 20-30° | 45-90° | all | simulated: 10-15° | 20-30° | 45-90° | all |
+|---|---|---|---|---|---|---|---|---|---|
+| ZIM2 | Leica | 10.8 | 6.9 | 3.1 | 6.4 | 14.5 | 7.4 | 2.8 | 7.7 |
+| POTS | Javad | 11.7 | 7.9 | 2.5 | 6.8 | 16.7 | 7.3 | 2.7 | 8.2 |
+| ONSA | Septentrio | 11.0 | 4.8 | 1.5 | 5.6 | 16.4 | 7.8 | 2.7 | 8.2 |
+| WTZS | Septentrio | 10.9 | 4.1 | 2.2 | 5.1 | 15.0 | 7.4 | 2.7 | 7.8 |
+| HERS | Septentrio | 19.1 | 7.2 | 2.7 | 8.6 | 16.3 | 7.0 | 2.8 | 8.0 |
+
+ZIM2 and POTS served to choose the size of the random phase multipath, the other three are the test. The simulation is within the range of the real stations; between 10 and 15° it is worse than four
+of the five.
+
+### Attitude of Galileo
+
+The simulated yaw angle near noon and midnight was compared with the quaternions of CODE on five days on which the Sun was close to an orbital plane
+(`validation/galileo_attitude.py`). On four days the difference is 0.06 to 0.12° (RMS), where the nominal law is wrong by 4 to 21°. On the fifth, 2026-02-25, the Sun crossed the orbital plane
+while two satellites (E13, E34) were turning. The quaternions of CODE jump to the other side there, by 54° and 170° from one minute to the next, which no satellite can do; the simulated
+satellites go on to the side to which they began to turn, as the published law says. Everywhere else the difference is 0.01° or less.
+
 ## Closure with pygnsslab
 
 | case | difference to the truth |
@@ -53,6 +95,10 @@ RTKLIB 2.4.3 reads the simulated RINEX files and the broadcast ephemerides (`tes
 | static baseline of 4 km, GPS L1 and L2 | ambiguities fixed; 6 mm horizontally, 15 mm in height |
 | precise point positioning, two hours, simulated SP3, clock and Earth rotation files, own models of wind-up, antennas and tides | 3 mm horizontally, 9 mm in height |
 
+## Published values
+
+NeQuick G reproduces all 108 verification values of the official document (European Union, 2016, annex E): 0.02 TECU RMS, at most 0.11 TECU.
+
 ## Satellite clocks
 
 `validation/satellite_clocks.py` computes the Allan deviations of the real clocks of 107 satellites from the products of CODE. The simulated clocks follow them within 20 % for
@@ -60,4 +106,4 @@ most types; those of GPS IIR within a factor of two, because these clocks do not
 
 ## Not validated yet
 
-The size of noise, multipath and receiver clock errors against real receivers (planned for version 0.3).
+The size of the errors of low-cost receivers, the frequency of cycle slips, and scintillation against real observations.

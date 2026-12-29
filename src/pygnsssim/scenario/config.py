@@ -33,11 +33,15 @@ from pathlib import Path
 import numpy as np
 from pygnsslab.coords import geodetic_to_ecef
 
+from ..receiver.profiles import profile
+
 #: effects that a simulation has unless they are switched off, by the level of detail
 DEFAULT_EFFECTS = {
     "basic": ("group-delay", "shapiro", "troposphere", "ionosphere", "signal-strength", "noise"),
     "geodetic": ("group-delay", "shapiro", "troposphere", "ionosphere", "signal-strength", "noise", "satellite-antenna", "receiver-antenna",
                  "phase-windup", "solid-earth-tide", "pole-tide", "satellite-bias", "receiver-bias"),
+    "realistic": ("group-delay", "beidou2-code-variation", "shapiro", "troposphere", "turbulence", "ionosphere", "signal-strength", "tracking-noise", "multipath-random",
+                  "satellite-antenna", "receiver-antenna", "phase-windup", "solid-earth-tide", "pole-tide", "satellite-bias", "receiver-bias"),
 }
 
 #: signals that are simulated if the scenario does not name others: band and tracking attribute of RINEX 3
@@ -91,7 +95,7 @@ class Space:
 class Products:
     """What the user of the simulated data knows: product files, with errors if wanted."""
 
-    #: "nav", "sp3", "clk", "bia", "erp"
+    #: "nav", "sp3", "clk", "bia", "erp", "att" (ORBEX), "ionex"
     files: list = field(default_factory=list)
     #: "exact", "final", "rapid", "ultra-observed", "ultra-predicted", or settings of :class:`pygnsssim.products.errors.Accuracy`
     accuracy: str | dict = "exact"
@@ -102,8 +106,8 @@ class Products:
         self.files = [self.files] if isinstance(self.files, str) else list(self.files)
         self.orbit_interval, self.clock_interval = seconds_of(self.orbit_interval), seconds_of(self.clock_interval)
         for f in self.files:
-            if f not in ("nav", "sp3", "clk", "bia", "erp"):
-                raise ValueError(f"[products]: unknown file {f!r}; available: nav, sp3, clk, bia, erp")
+            if f not in ("nav", "sp3", "clk", "bia", "erp", "att", "ionex"):
+                raise ValueError(f"[products]: unknown file {f!r}; available: nav, sp3, clk, bia, erp, att, ionex")
 
 
 @dataclass
@@ -121,11 +125,18 @@ class Receiver:
     antenna_delta: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     antenna: str = ""
     elevation_mask: float = 5.0
+    #: kind of receiver, a name of :data:`pygnsssim.receiver.profiles.PROFILES`: options of the effects for level "realistic"
+    profile: str = "geodetic"
     #: ``{"G": ["1C", "2W"]}``; constellations that are not named have the default signals
     signals: dict = field(default_factory=dict)
+    #: time constant [s] with which the receiver smooths the code with the phase; 0: not at all
+    smoothing: float = 0.0
     #: settings of :class:`pygnsssim.receiver.clock.ReceiverClock`
     clock: dict = field(default_factory=dict)
     effects: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.smoothing = seconds_of(self.smoothing)
 
     def marker(self) -> np.ndarray | None:
         """Earth-fixed position of a receiver at rest."""
@@ -146,7 +157,7 @@ class Scenario:
     duration: float = 3600.0
     interval: float = 30.0
     seed: int = 1
-    #: "basic", "geodetic", or "auto": geodetic if the orbits are precise.  Decides which effects are active by default
+    #: "basic", "geodetic", "realistic", or "auto": geodetic if the orbits are precise.  Decides which effects are active by default
     level: str = "auto"
     space: Space = field(default_factory=Space)
     products: Products = field(default_factory=Products)
@@ -188,6 +199,9 @@ class Scenario:
     def effect_options(self, receiver: Receiver) -> dict[str, dict]:
         """Name -> options of the effects of one receiver, in no particular order."""
         out: dict[str, dict] = {n: {} for n in DEFAULT_EFFECTS[self.level]}
+        if self.level == "realistic":
+            for name, options in profile(receiver.profile).effects.items():
+                out[name] = {**out.get(name, {}), **options}
         for source in (self.effects, receiver.effects):
             for name, options in source.items():
                 options = dict(options)

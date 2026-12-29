@@ -9,7 +9,7 @@ The sizes of the random biases are choices, not measurements: programs estimate 
 
 References
 ----------
-* Hauschild (2017): biases in the observation equations
+* Hauschild (2017a): biases in the observation equations
 * Wanninger (2012): GLONASS inter-frequency biases of the phase
 
 Full entries: ``docs/references.md``.

@@ -126,9 +126,61 @@ geodetic = {
 station = ps.simulate(geodetic)
 ```
 
+### The realistic level
+
+`level = "realistic"` replaces the simple noise by what receivers really do: noise that follows from the signal strength and the tracking loops, random multipath, turbulence of the wet
+troposphere, a strength for each signal, satellites that send only the signals they have. `profile` chooses the kind of receiver: `"geodetic"`, `"geodetic-smoothed"` or `"low-cost"`.
+
+```python
+realistic = ps.simulate({**scenario, "scenario": {**scenario["scenario"], "level": "realistic"},
+                         "space": {**scenario["space"], "antex": geodetic["space"]["antex"]},
+                         "receiver": [{"name": "ROOF", "position": [46.8771, 7.4653, 956.4], "profile": "low-cost"}]})
+assert {"tracking-noise", "multipath-random", "turbulence"} <= set(realistic.first.truth.code)
+```
+
+Disturbances are switched on one by one:
+
+```toml
+[effects.multipath]                     # reflections at planes instead of random multipath
+planes = [{ kind = "ground", height = 1.8, surface = "wet soil" }, { kind = "wall", distance = 12, azimuth = 90, surface = "glass" }]
+
+[effects.multipath-random]
+enabled = false
+
+[effects.cycle-slips]
+rate = 0.5                              # per satellite and hour
+events = [["G05", "1C", 600, 7]]        # satellite, signal or "*", seconds, cycles
+
+[effects.data-gaps]
+events = [["*", 1200, 1260]]
+
+[effects.horizon]
+profile = [[0, 10], [90, 35], [180, 10]]        # azimuth, elevation [deg]
+tunnels = [[300, 330]]                          # seconds without any satellite
+
+[effects.scintillation]
+s4 = 0.7
+tau0 = 0.4
+satellites = ["G05", "G30"]
+
+[effects.ionosphere]
+model = "nequick"
+
+[receiver.clock]
+steering = "millisecond"                # or "continuous"
+```
+
+The truth file has the slips, the reported slips and the lost signals, so that methods which look for them can be judged:
+
+```python
+slips = ps.simulate({**scenario, "effects": {"cycle-slips": {"events": [["G05", "1C", 600, 7]], "flagged": 0.0}}}).first.truth
+row, column = np.argwhere(slips.slip != 0)[0]
+print(slips.links.names[row], slips.slip[row, column], slips.flag[row, column])       # G05 7.0 False
+```
+
 ### Products and their errors
 
-The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`. With `accuracy` these
+The observations come from the truth. What the user of the data knows is written to the files that `[products]` names: `nav`, `sp3`, `clk`, `bia`, `erp`, `att` (ORBEX), `ionex`. With `accuracy` these
 files get errors, `"final"`, `"rapid"`, `"ultra-observed"` or `"ultra-predicted"` of the size that the IGS states, or own ones,
 `accuracy = { orbit = 0.05, clock_variation = 5e-11, phase_bias = 0.01 }`. The observations do not change with them.
 

@@ -4,11 +4,15 @@ Every signal has its own delay in the satellite, for the code (some nanoseconds)
 publish them as observable-specific biases (OSB) that belong to their clocks.  If precise products are the truth, the simulated observations contain
 exactly these biases, so that a user who subtracts them gets integer ambiguities.
 
+The code of the BeiDou-2 satellites has an error that depends on the elevation and reaches one metre; it arises in the satellite and is the same for
+all receivers (Wanninger and Beer).
+
 References
 ----------
 * Schaer (2018): SINEX-BIAS, sign of the biases
 * Schaer et al. (2021): code and phase biases that keep the ambiguities integers
 * Romero (2020): RINEX 3, header record ``TIME SYSTEM CORR``
+* Wanninger and Beer (2015): code of BeiDou-2
 
 Full entries: ``docs/references.md``.
 """
@@ -18,6 +22,7 @@ from __future__ import annotations
 import numpy as np
 from pygnsslab import gtime
 from pygnsslab.constants import C
+from pygnsslab.models.beidou import classify, code_variation_correction
 
 from ..effects import Contribution, Effect, register
 
@@ -105,3 +110,24 @@ class SystemTimeOffset(Effect):
             if letter != "G" and rows.any():
                 out[rows] = -C * self._offset(letter, links.epochs)[links.epoch_index[rows]]
         return Contribution(code=out, phase=out)
+
+
+@register("beidou2-code-variation")
+class BeiDou2CodeVariation(Effect):
+    """Code error of the BeiDou-2 satellites in inclined and medium orbits that depends on the elevation (0.3 to 1 m)."""
+
+    stage = "space"
+
+    def prepare(self, world, receiver) -> None:
+        self._antex = world.antex
+
+    def __call__(self, links, random) -> Contribution:
+        code = np.zeros(links.shape)
+        for j, sat in enumerate(links.satellites):
+            kind = classify(sat, self._antex, links.epochs[0])
+            if kind is None or kind.generation != 2:
+                continue
+            rows = links.rows_of_satellite(j)
+            for i, signal in enumerate(links.signals["C"]):
+                code[rows, i] = -code_variation_correction(kind.orbit, signal[0], links.elevation[rows])          # the paper gives the correction
+        return Contribution(code=code)

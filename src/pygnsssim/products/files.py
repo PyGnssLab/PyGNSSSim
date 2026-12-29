@@ -1,4 +1,5 @@
-"""Writing of product files: orbits (SP3-d), clocks (RINEX clock), biases (SINEX-BIAS), Earth rotation (IGS ERP), navigation messages (RINEX).
+"""Writing of product files: orbits (SP3-d), clocks (RINEX clock), biases (SINEX-BIAS), Earth rotation (IGS ERP), navigation messages (RINEX),
+attitude (ORBEX) and maps of the ionosphere (IONEX).
 
 References
 ----------
@@ -7,6 +8,8 @@ References
 * Schaer (2018): SINEX-BIAS 1.00
 * Romero (2020): RINEX 3.05, navigation files
 * Kouba and Mireault (1998): format of the Earth rotation files, version 2
+* Loyer et al. (2021): ORBEX
+* Schaer et al. (1998): IONEX
 
 Full entries: ``docs/references.md``.
 """
@@ -226,3 +229,75 @@ def write_nav(path, nav, satellites: list[str] | None = None, start=None, end=No
     if head.leap_seconds is not None:
         out.append(_label(f"{head.leap_seconds:6d}", "LEAP SECONDS"))
     return _save(path, [*out, _label("", "END OF HEADER"), *body])
+
+
+# ---------------------------------------------------------------------------
+# attitude
+# ---------------------------------------------------------------------------
+def quaternion(ex: np.ndarray, ey: np.ndarray, ez: np.ndarray) -> np.ndarray:
+    """Quaternions (n, 4), scalar first, of the rotation from the Earth-fixed to the body frame with the axes (n, 3), as in ORBEX files."""
+    r = np.stack([ex, ey, ez], axis=2)                                             # columns: body axes in the Earth-fixed frame
+    trace = r[:, 0, 0] + r[:, 1, 1] + r[:, 2, 2]
+    four = np.stack([1.0 + trace, 1.0 + 2.0 * r[:, 0, 0] - trace, 1.0 + 2.0 * r[:, 1, 1] - trace, 1.0 + 2.0 * r[:, 2, 2] - trace], axis=1)
+    big = np.argmax(four, axis=1)                                                   # the largest component gives the others without cancellation
+    n = np.arange(len(r))
+    a, b, c = r[:, 1, 2] - r[:, 2, 1], r[:, 2, 0] - r[:, 0, 2], r[:, 0, 1] - r[:, 1, 0]
+    d, e, f = r[:, 0, 1] + r[:, 1, 0], r[:, 0, 2] + r[:, 2, 0], r[:, 1, 2] + r[:, 2, 1]
+    x = four
+    table = np.stack([np.stack([x[:, 0], a, b, c], 1), np.stack([a, x[:, 1], d, e], 1), np.stack([b, d, x[:, 2], f], 1), np.stack([c, e, f, x[:, 3]], 1)], 1)
+    q = table[n, big] / (2.0 * np.sqrt(np.maximum(x[n, big], 1e-30)))[:, None]
+    return q * np.where(q[:, :1] < 0.0, -1.0, 1.0)
+
+
+def write_orbex(path, epochs: np.ndarray, satellites: list[str], axes, frame: str = "IGS20") -> Path:
+    """Attitude quaternions; ``axes(t)`` gives the body axes (n, 3) of all satellites at an epoch, NaN if a satellite has none."""
+    interval = float((epochs[1] - epochs[0]).astype("timedelta64[ns]").astype(np.int64)) / 1e9 if epochs.size > 1 else 30.0
+
+    def stamp(t):
+        y, mo, d, h, mi, s = _calendar(t)
+        return f"{y:04d} {mo:02d} {d:02d} {h:02d} {mi:02d} {s:015.12f}"
+
+    out = ["%=ORBEX  0.09", "%%", "+FILE/DESCRIPTION", " DESCRIPTION         SIMULATED DATA, NOT MEASURED", f" CREATED_BY          pygnsssim {__version__}",
+           " TIME_SYSTEM         GPS", f" START_TIME          {stamp(epochs[0])}", f" END_TIME            {stamp(epochs[-1])}",
+           f" EPOCH_INTERVAL     {interval:10.3f}", f" COORD_SYSTEM        {frame}", " FRAME_TYPE          ECEF", " LIST_OF_REC_TYPES   ATT",
+           "-FILE/DESCRIPTION", "+SATELLITE/ID_AND_DESCRIPTION", *(f" {s}" for s in satellites), "-SATELLITE/ID_AND_DESCRIPTION", "+EPHEMERIS/DATA",
+           "*ATT RECORDS: ECEF --> SAT. BODY FRAME", "*REC_ID_              N ___q0_(scalar)_____  ___q1__x__________ ___q2__y___________ ___q3__z________"]
+    for t in epochs:
+        ex, ey, ez = axes(t)
+        ok = np.flatnonzero(np.isfinite(ex).all(axis=1))
+        out.append(f"## {stamp(t)}  7 {ok.size:3d}")
+        q = quaternion(ex[ok], ey[ok], ez[ok])
+        out += [f" ATT {satellites[i]:<16s} 4 {v[0]:20.16f} {v[1]:19.16f} {v[2]:19.16f} {v[3]:19.16f}" for i, v in zip(ok, q, strict=True)]
+    return _save(path, [*out, "-EPHEMERIS/DATA", "%=END_ORBEX"])
+
+
+# ---------------------------------------------------------------------------
+# ionosphere
+# ---------------------------------------------------------------------------
+def write_ionex(path, epochs: np.ndarray, lats: np.ndarray, lons: np.ndarray, tec: np.ndarray, height: float = 450e3, radius: float = 6371e3) -> Path:
+    """Maps of the vertical electron content ``tec`` [TECU] (epochs, latitudes, longitudes); latitudes and longitudes in degrees, equal steps."""
+    interval = int(round(float((epochs[1] - epochs[0]).astype("timedelta64[ns]").astype(np.int64)) / 1e9)) if epochs.size > 1 else 0
+
+    def stamp(t):
+        y, mo, d, h, mi, s = _calendar(t)
+        return f"{y:6d}{mo:6d}{d:6d}{h:6d}{mi:6d}{int(round(s)):6d}"
+
+    def grid(a):
+        return f"{a[0]:6.1f}{a[-1]:6.1f}{a[1] - a[0]:6.1f}"
+
+    out = [_label(f"{1.0:8.1f}{'':12}{'IONOSPHERE MAPS':<20}{'MIX':<20}", "IONEX VERSION / TYPE"),
+           _label(f"{'pygnsssim ' + __version__:<20}{'PyGNSSLab':<20}{_now()[:20]:<20}", "PGM / RUN BY / DATE"),
+           _label("SIMULATED DATA, NOT MEASURED", "COMMENT"), _label(stamp(epochs[0]), "EPOCH OF FIRST MAP"), _label(stamp(epochs[-1]), "EPOCH OF LAST MAP"),
+           _label(f"{interval:6d}", "INTERVAL"), _label(f"{epochs.size:6d}", "# OF MAPS IN FILE"), _label("  COSZ", "MAPPING FUNCTION"),
+           _label(f"{0.0:8.1f}", "ELEVATION CUTOFF"),
+           _label("", "OBSERVABLES USED"), _label(f"{radius / 1e3:8.1f}", "BASE RADIUS"), _label(f"{2:6d}", "MAP DIMENSION"),
+           _label(f"  {height / 1e3:6.1f}{height / 1e3:6.1f}{0.0:6.1f}", "HGT1 / HGT2 / DHGT"), _label("  " + grid(lats), "LAT1 / LAT2 / DLAT"),
+           _label("  " + grid(lons), "LON1 / LON2 / DLON"), _label(f"{-1:6d}", "EXPONENT"), _label("", "END OF HEADER")]
+    for k, t in enumerate(epochs):
+        out += [_label(f"{k + 1:6d}", "START OF TEC MAP"), _label(stamp(t), "EPOCH OF CURRENT MAP")]
+        for i, lat in enumerate(lats):
+            out.append(_label(f"  {lat:6.1f}{lons[0]:6.1f}{lons[-1]:6.1f}{lons[1] - lons[0]:6.1f}{height / 1e3:6.1f}", "LAT/LON1/LON2/DLON/H"))
+            v = [f"{9999 if not np.isfinite(x) else int(round(x * 10)):5d}" for x in tec[k, i]]
+            out += ["".join(v[j: j + 16]) for j in range(0, len(v), 16)]
+        out.append(_label(f"{k + 1:6d}", "END OF TEC MAP"))
+    return _save(path, [*out, _label("", "END OF FILE")])

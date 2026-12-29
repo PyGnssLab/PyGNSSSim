@@ -1,0 +1,30 @@
+# A roof antenna above concrete beside a glass wall, with noise and disturbances like those of a real receiver.  Downloads the broadcast ephemerides and the antenna file.
+[scenario]
+name = "realistic"
+start = 2026-06-01T06:00:00
+duration = "2h"
+interval = 30
+seed = 1
+level = "realistic"
+
+[space]
+systems = "GE"
+orbits = "broadcast"
+
+[[receiver]]
+name = "ROOF"
+position = [41.1045, 29.0193, 147.2]
+profile = "geodetic"                    # or "geodetic-smoothed", "low-cost"
+
+[effects.multipath]
+planes = [{ kind = "ground", height = 1.5, surface = "concrete" }, { kind = "wall", distance = 8, azimuth = 90, surface = "glass" }]
+
+[effects.multipath-random]
+enabled = false                         # the planes take its place
+
+[effects.cycle-slips]
+rate = 0.2                              # per satellite and hour
+
+[effects.data-gaps]
+rate = 0.1
+length = 60

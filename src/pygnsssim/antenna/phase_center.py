@@ -6,14 +6,16 @@ direction and the frequency.  The IGS publishes the mean offset (PCO) and its va
     satellite:  + u . PCO_s + PCV_s(nadir)            u: unit vector from the receiver to the satellite
     receiver:   - u . PCO_r + PCV_r(zenith, azimuth)
 
-The same value is applied to the code, as the analysis centres and all positioning programs do; variations of the group delay are not known
-for most antennas.
+The same value is applied to the code, as the analysis centres and all positioning programs do.  The group delay has variations of its own, which are
+not in ANTEX files; for most antennas they are not known.  ``antenna-deviation`` stands for them, and for the difference between a single antenna and the
+mean of its type, or for an antenna without any calibration.
 
 References
 ----------
 * Rothacher and Schmid (2010): ANTEX format, meaning of PCO and PCV
 * Schmid et al. (2016): the IGS model of satellite and receiver antennas
 * Kouba (2015): use of the offsets
+* Kersten and Schön (2017), Wanninger et al. (2017): variations of the group delay
 
 Full entries: ``docs/references.md``.
 """
@@ -102,6 +104,63 @@ class ReceiverAntenna(Effect):
                 if self.variation:
                     out[rows, i] += self._antenna.pcv(code, np.pi / 2.0 - links.elevation[rows], links.azimuth[rows])
         return Contribution(code=out, phase=out)
+
+
+@register("antenna-deviation")
+class AntennaDeviation(Effect):
+    """What an antenna does differently from the values of the antenna file.
+
+    ``phase``, ``code``: size [m, RMS over the hemisphere] of random smooth patterns, one for each frequency band (phase) and signal (code), made of
+    spherical harmonics up to the degree four.  ``tables``: given patterns ``{"GC1C": [[elevation, metres], ...]}`` for observation codes with the
+    letter of the constellation, which are added.
+    """
+
+    stage = "antenna"
+
+    def __init__(self, phase: float = 0.0, code: float = 0.0, tables: dict | None = None):
+        self.phase, self.code = float(phase), float(code)
+        self.tables = {k: np.array(v, dtype=float) for k, v in (tables or {}).items()}
+        for name, v in self.tables.items():
+            if len(name) != 4 or name[1] not in "CL" or v.ndim != 2 or v.shape[1] != 2:
+                raise ValueError(f"antenna-deviation: {name!r} must be an observation code like 'GC1C' with rows [elevation, metres]")
+
+    @staticmethod
+    def _harmonics(enu: np.ndarray) -> np.ndarray:
+        """Polynomials of the direction (n, 22) of the degrees one to four: together they span the spherical harmonics up to the degree four."""
+        e, n, u = enu.T
+        out = [e, n, u]
+        for degree in (2, 3, 4):
+            horizontal = np.stack([np.real((n + 1j * e) ** m) if real else np.imag((n + 1j * e) ** m)
+                                   for m in range(degree + 1) for real in ((True, False) if m else (True,))], axis=1)
+            orders = [m for m in range(degree + 1) for _ in range(2 if m else 1)]
+            out += [horizontal[:, k] * u ** (degree - m) for k, m in enumerate(orders)]
+        return np.stack(out, axis=1)
+
+    def _pattern(self, rng, size: float, shape: np.ndarray) -> np.ndarray:
+        """A random pattern with the given RMS over the hemisphere and the mean zero, in the directions of ``shape``."""
+        weight = rng.normal(size=shape.shape[1])
+        z = (np.arange(400) + 0.5) / 400.0                                                       # evenly spread directions
+        a = np.arange(400) * np.pi * (3.0 - np.sqrt(5.0))
+        s = np.sqrt(1.0 - z**2)
+        reference = self._harmonics(np.stack([s * np.cos(a), s * np.sin(a), z], axis=1)) @ weight
+        return size * (shape @ weight - reference.mean()) / reference.std()
+
+    def __call__(self, links, random) -> Contribution:
+        code, phase = np.zeros(links.shape), np.zeros(links.shape)
+        shape = self._harmonics(links.enu) if self.phase or self.code else None
+        degrees = np.degrees(links.elevation)
+        for letter, signals in links.signals.items():
+            rows = np.flatnonzero(links.system == letter)
+            for i, signal in enumerate(signals):
+                if self.phase and rows.size:
+                    phase[rows, i] += self._pattern(random("phase", letter, signal[0]), self.phase, shape[rows])
+                if self.code and rows.size:
+                    code[rows, i] += self._pattern(random("code", letter, signal), self.code, shape[rows])
+                for kind, target in (("C", code), ("L", phase)):
+                    table = self.tables.get(f"{letter}{kind}{signal}")
+                    if table is not None:
+                        target[rows, i] += np.interp(degrees[rows], table[:, 0], table[:, 1])
+        return Contribution(code=code + phase, phase=phase)
 
 
 def check_antenna(name: str) -> None:
