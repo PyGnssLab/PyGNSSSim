@@ -110,7 +110,6 @@ How this list is kept:
 * Roesler C, Larson KM (2018) Software tools for GNSS interferometric reflectometry (GNSS-IR). GPS Solutions 22(3):80. doi:10.1007/s10291-018-0744-8
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
 * Santamaría-Gómez A, Watson C (2017) Remote leveling of tide gauges using GNSS reflectometry: case study at Spring Bay, Australia. GPS Solutions 21(2):451-459. doi:10.1007/s10291-016-0537-x
-* Santamaría-Gómez A, Watson C, Gravelle M, King M, Wöppelmann G (2015) Levelling co-located GNSS and tide gauge stations using GNSS reflectometry. Journal of Geodesy 89(3):241-258. doi:10.1007/s00190-014-0784-y. Only the abstract was consulted
 * Schaer S, Villiger A, Arnold D, Dach R, Prange L, Jäggi A (2021) The CODE ambiguity-fixed clock and phase bias analysis products: generation, properties, and performance. Journal of Geodesy 95:81. doi:10.1007/s00190-021-01521-9
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
 * Schön S, Brunner FK (2008) Atmospheric turbulence theory applied to GPS carrier-phase data. Journal of Geodesy 82(1):47-57. doi:10.1007/s00190-007-0156-y
@@ -152,4 +151,5 @@ How this list is kept:
 * GNSS-SDR 0.0.19: receiver of the simulated samples in the validation; its source has the copy of the primary codes of Galileo E1 that was used. <https://gnss-sdr.org>
 * gnssrefl 4.4.0: heights of reflectors in the validation, and the format of the files `snr66`. <https://github.com/kristinemlarson/gnssrefl>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
+* igs20.atx: calibrations of antennas by the International GNSS Service; that of TRM57971.00 is compared with the computed antenna. <https://files.igs.org/pub/station/general/igs20.atx>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)

@@ -480,7 +480,8 @@ Files have rows `2026-01-01T00:00:00, -3.5`. `patches` can have their own `canop
 
 If the receiver has a profile, leave out the reflections that it contains (see above). The antenna decides how much the moisture of the soil changes phase and amplitude of the oscillation, and how far the height that is found is from the true one. The default, `antenna = "geodetic"`, was computed from the
 construction of a geodetic antenna. For a small antenna on a metal plate choose the diameter of the plate, `antenna = "patch-10"`, `"patch-15"` or `"patch-20"`: the results depend strongly on it. If you know the responses of your antenna, give them as
-`gain = [[-90, -25, -20], ..., [90, 0, -20]]`, elevation, right-handed and left-handed [dB], or with two more columns for the phases [deg]. `antenna = "turnstile"` is an ideal antenna that neither moves heights nor turns phases, for tests.
+`gain = [[-90, -25, -20], ..., [90, 0, -20]]`, elevation, right-handed and left-handed [dB], or with two more columns for the phases [deg]. `antenna = "turnstile"` is an ideal antenna that neither moves heights nor turns phases, for tests. Heights above the sea
+are probably moved too far by `"geodetic"`, see [models](models.md); simulate the ideal antenna as well if absolute heights matter.
 
 Weeks and months are simulated day by day, with one observation file for each day:
 

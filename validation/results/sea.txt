@@ -1,21 +1,22 @@
 1. Wind sea, antenna 3 m above it; elevation 15, 25, 40 degrees; single waves / statistics
-   wind 3 m/s, fetch 1 km, waves 0.04 m: regular wave 1.00/0.98  0.93/0.95  0.90/0.89   power of the changing one 0.0005/0.0007  0.0007/0.0013  0.0014/0.0017
-   wind 5 m/s, fetch 1 km, waves 0.08 m: regular wave 0.97/0.95  0.84/0.86  0.76/0.71   power of the changing one 0.0014/0.0019  0.0023/0.0035  0.0034/0.0041
-   wind 5 m/s, fetch 3 km, waves 0.14 m: regular wave 0.85/0.84  0.64/0.63  0.34/0.34   power of the changing one 0.0038/0.0048  0.0070/0.0091  0.0061/0.0067
+   wind 3 m/s, fetch 1 km, waves 0.04 m: regular wave 1.00/0.98  0.92/0.95  0.90/0.89   power of the changing one 0.0006/0.0008  0.0008/0.0014  0.0013/0.0016
+   wind 5 m/s, fetch 1 km, waves 0.08 m: regular wave 0.97/0.95  0.84/0.86  0.76/0.71   power of the changing one 0.0017/0.0023  0.0026/0.0040  0.0032/0.0039
+   wind 5 m/s, fetch 3 km, waves 0.14 m: regular wave 0.85/0.84  0.64/0.63  0.34/0.34   power of the changing one 0.0051/0.0065  0.0079/0.0105  0.0058/0.0063
 2. Coherence time of the reflected wave at 20 degrees [s]: simulated / relation of Soulat et al., (0.07 s + 0.12 MWP) lambda / (pi sin(e) SWH)
    SWH 0.3 m, MWP 3 s: 0.30/0.25   SWH 0.6 m, MWP 4 s: 0.19/0.16   SWH 0.9 m, MWP 5 s: 0.16/0.13   SWH 1.2 m, MWP 6 s: 0.14/0.12
-3. Land and water of the same kind and height against one plane: 0.019 dB RMS, largest 0.07 dB
+3. Land and water of the same kind and height against one plane: 0.020 dB RMS, largest 0.08 dB
    side of a ship, closed form / sum over its cells: 3/180 degrees 1.19/1.18   5/170 degrees 0.87/0.85   8/180 degrees 0.32/0.30   15/200 degrees 0.05/0.05
    open sea, wind of 10 m/s: mean square slope for signals of the L band 0.019, waves 2.5 m
 4. Brest, 9 June 2026: height of the antenna above the sea from the oscillations between 5 and 12 degrees
    real       86 arcs, mean height 16.83 m, tides of 12.42 h 2.09 m and of 12.00 h 0.67 m, scatter of the arcs 0.101 m
-   simulated 108 arcs, mean height 17.05 m, tides of 12.42 h 2.16 m and of 12.00 h 0.73 m, scatter of the arcs 0.017 m
-   the same arcs, real - simulated: median -0.22 m, scatter 0.09 m, 86 arcs
-   height of single signals against all [cm], real/simulated: G1C -7/-1  E1X -1/-1  G2X -4/+0  E7X -0/+1  G5X +2/+1  E5X +2/+1
+   simulated 108 arcs, mean height 17.01 m, tides of 12.42 h 2.15 m and of 12.00 h 0.72 m, scatter of the arcs 0.020 m
+   the same arcs, real - simulated: median -0.18 m, scatter 0.12 m, 86 arcs
+   height of single signals against all [cm], real/simulated: G1C -7/-2  E1X -1/-2  G2X -4/+0  E7X -0/+1  G5X +2/+2  E5X +2/+1
+   height from 5 to 12 degrees less that from 12 to 20 degrees [cm], real/simulated: G1C -2/+8  E1X -3/+7  G2X +5/+8  E7X +0/+8  G5X +12/+9  E5X +6/+8
    size of the oscillation relative to the strength, real/simulated, by elevation: 4-6  6-8  8-10  10-12  12-15  15-18  18-22  22-27
-   G1C  0.30/0.23  0.17/0.15  0.11/0.11  0.08/0.10  0.06/0.10  0.06/0.09  0.06/0.08  0.06/0.07
-   E1X  0.29/0.23  0.20/0.14  0.11/0.10  0.09/0.09  0.06/0.08  0.05/0.08  0.05/0.07  0.05/0.05
-   G2X  0.31/0.25  0.24/0.17  0.19/0.13  0.18/0.11  0.16/0.10  0.18/0.10  0.16/0.10  0.13/0.08
-   E7X  0.30/0.24  0.22/0.16  0.18/0.11  0.17/0.09  0.15/0.08  0.14/0.07  0.13/0.06  0.07/0.05
-   G5X  0.24/0.24  0.19/0.16  0.18/0.11  0.15/0.09  0.15/0.08  0.17/0.07  0.13/0.06  0.07/0.05
-   E5X  0.27/0.25  0.22/0.16  0.18/0.11  0.17/0.09  0.18/0.08  0.13/0.07  0.14/0.06  0.07/0.05
+   G1C  0.30/0.26  0.17/0.18  0.11/0.15  0.08/0.13  0.06/0.12  0.06/0.11  0.06/0.09  0.06/0.07
+   E1X  0.29/0.26  0.20/0.18  0.11/0.14  0.09/0.12  0.06/0.10  0.05/0.10  0.05/0.08  0.05/0.06
+   G2X  0.31/0.28  0.24/0.20  0.19/0.16  0.18/0.14  0.16/0.13  0.18/0.11  0.16/0.10  0.13/0.09
+   E7X  0.30/0.26  0.22/0.18  0.18/0.13  0.17/0.11  0.15/0.10  0.14/0.08  0.13/0.07  0.07/0.05
+   G5X  0.24/0.26  0.19/0.18  0.18/0.14  0.15/0.11  0.15/0.10  0.17/0.08  0.13/0.07  0.07/0.06
+   E5X  0.27/0.27  0.22/0.19  0.18/0.13  0.17/0.11  0.18/0.10  0.13/0.08  0.14/0.07  0.07/0.05

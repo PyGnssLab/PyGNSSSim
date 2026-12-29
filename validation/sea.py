@@ -11,7 +11,7 @@
    height of every arc, and size of the oscillation by elevation.  The antenna of the station is the one from whose construction the response "geodetic" was computed
    (validation/antennas.py); it was not adjusted.  Nothing is known about the waves in the harbour: their height (0.15 m) was chosen by hand.
    The simulated sea has the height that the real arcs gave.  Therefore the difference of real and simulated heights shows how far the simulated antenna moves the
-   height found; it says nothing about errors.  Differences between the frequencies are a real test.
+   height found; it says nothing about errors.  Differences between the frequencies, and between low and high satellites, are real tests.
 """
 
 import sys
@@ -265,6 +265,19 @@ def brest(folder: Path, pool) -> None:
             moved.append(100.0 * float(np.median(values)))
         text.append("{} {:+.0f}/{:+.0f}".format(name, *moved))
     print("   height of single signals against all [cm], real/simulated: " + "  ".join(text))
+    # low against high satellites: needs neither the level of the sea nor the height of the station
+    text = []
+    for name in SIGNALS:
+        moved = []
+        for day, c in ((real, x), (simulated, y)):
+            middle = []
+            for low, high in ((5.0, 12.0), (12.0, 20.0)):
+                v = np.array([a[2] - float((harmonics(np.array(a[1])) + a[5] * harmonics(np.array(a[1]), rate=True)) @ c) for a in arcs(day, name, low, high)
+                              if a[3] > 2.0 and 14.3 < a[2] < 19.7])
+                middle.append(float(np.median(v[np.abs(v - np.median(v)) < 0.6])))
+            moved.append(100.0 * (middle[0] - middle[1]))
+        text.append("{} {:+.0f}/{:+.0f}".format(name, *moved))
+    print("   height from 5 to 12 degrees less that from 12 to 20 degrees [cm], real/simulated: " + "  ".join(text))
     print("   size of the oscillation relative to the strength, real/simulated, by elevation: " + "  ".join(f"{a}-{b}" for a, b in BINS))
     for name in SIGNALS:
         text = []

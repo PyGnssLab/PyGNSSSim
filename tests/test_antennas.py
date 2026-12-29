@@ -36,6 +36,20 @@ def test_computed_antennas():
         Antenna(kind="helix")
 
 
+def test_phase_against_calibration():
+    """The robot of Geo++ measured this antenna for the IGS (igs20.atx, TRM57971.00 without radome); nothing was adjusted to it."""
+    e = np.arange(90.0, -1.0, -5.0)
+    s, high = np.sin(np.radians(e)), e >= 10.0
+    measured = {1575.42e6: (64.24, (0.0, -0.05, -0.22, -0.48, -0.84, -1.27, -1.74, -2.19, -2.55, -2.79, -2.84, -2.71, -2.4, -1.91, -1.21, -0.22, 1.21, 3.17, 5.66)),
+                1227.60e6: (58.27, (0.0, -0.1, -0.37, -0.76, -1.21, -1.69, -2.19, -2.69, -3.15, -3.48, -3.56, -3.28, -2.65, -1.75, -0.7, 0.45, 1.81, 3.69, 6.4)),
+                1176.45e6: (59.66, (0.0, -0.05, -0.21, -0.49, -0.89, -1.4, -1.98, -2.56, -3.01, -3.23, -3.16, -2.81, -2.24, -1.58, -0.84, 0.04, 1.34, 3.38, 6.39))}
+    for f, (up, variations) in measured.items():
+        right = Antenna(kind="geodetic")._gains(s, 299792458.0 / f)[0]
+        d = -np.unwrap(np.angle(right)) * 299792458.0 / (2e-3 * np.pi * f) - (np.array(variations) - up * s)
+        d -= np.polyval(np.polyfit(s[high], d[high], 1), s)
+        assert np.sqrt(np.mean(d[high] ** 2)) < 0.4 and np.abs(d).max() < 1.5
+
+
 def test_tables_with_phases():
     """A table with gains and phases of a computed antenna gives the same waves; without phases it does not."""
     f, e, table = computed()["geodetic"]

@@ -14,10 +14,10 @@ nodes it is interpolated with cubic polynomials.  Above the elevation ``highest`
 Antenna
     What the moisture of the soil does to the oscillation of the strength, and how far the height that it gives is from the true one, depends on the response of the
     antenna to waves from below, for both polarisations and with their phases.  The default ``antenna = "geodetic"`` was computed from the construction of a geodetic
-    antenna, see ``validation/antennas.py``, and not adjusted to relations of reflectometry.  ``"patch-10"``, ``"patch-15"`` and ``"patch-20"`` are small antennas on
-    metal
-    plates with these diameters in centimetres; for them even the sign of the relation between moisture and phase depends on the plate.  ``"turnstile"`` is the ideal
-    antenna of older versions with its settings.  ``gain`` takes measured responses.
+    antenna, see ``validation/antennas.py``, and not adjusted to relations of reflectometry.  Its phases above the horizon agree with a
+    calibration; heights above the sea are probably moved too far.  ``"patch-10"``, ``"patch-15"`` and ``"patch-20"`` are small antennas on metal plates with these
+    diameters in centimetres; for them even the sign of the relation between moisture and phase depends on the plate.  ``"turnstile"`` is the ideal antenna of older
+    versions with its settings.  ``gain`` takes measured responses.
 
 Everything that changes with time counts from the beginning of the campaign (``[scenario] origin``), so that the days of a long campaign can be computed one by one.
 
