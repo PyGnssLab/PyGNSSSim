@@ -58,6 +58,7 @@ How this list is kept:
 * Grenier A, Lohan ES, Ometov A, Nurmi J (2023) Towards Smarter Positioning through Analyzing Raw GNSS and Multi-Sensor Data from Android Devices: A Dataset and an Open-Source Application. Electronics 12(23):4781. doi:10.3390/electronics12234781. Data: <https://doi.org/10.5281/zenodo.8340005>
 * Griffiths J, Choi K (2012) IGS Classic Products, Status and Towards the Future. 2012 IGS Workshop, 23 July 2012, Opening Plenary Session. <https://geodesy.noaa.gov/web/science_edu/presentations_library/files/griffiths-classic_prods.pdf>
 * Groves PD (2013) Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems, 2nd edn. Artech House, Boston. ISBN 978-1-60807-005-3
+* Gunawardena S, Rügamer A, Hameed MS, Arizabaleta M, Pany T, Arribas J (2019) ION Software-Defined Radio Metadata Standard Final Report. Proceedings of ION GNSS+ 2019:3785-3800. doi:10.33012/2019.17027
 * Harris CR, et al. (2020) Array programming with NumPy. Nature 585:357-362. doi:10.1038/s41586-020-2649-2
 * Hauschild A (2017a) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
 * Hauschild A (2017b) Combinations of Observations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 583-604. doi:10.1007/978-3-319-42928-1_20
@@ -122,6 +123,7 @@ How this list is kept:
 * satkit: NRLMSISE-00, with which the density table was computed. <https://github.com/ssmichael1/satkit>
 * sgp4: propagation of two-line elements. <https://github.com/brandon-rhodes/python-sgp4>
 * cssrlib 1.3.2: decoding of the simulated pages of the Galileo High Accuracy Service. <https://github.com/hirokawa/cssrlib>
+* GNSS-SDR 0.0.19: receiver of the simulated samples in the validation; its source has the copy of the primary codes of Galileo E1 that was used. <https://gnss-sdr.org>
 * gnssrefl 4.4.0: heights of reflectors in the validation, and the format of the files `snr66`. <https://github.com/kristinemlarson/gnssrefl>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)

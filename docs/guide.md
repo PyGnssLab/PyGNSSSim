@@ -260,6 +260,27 @@ clock = [[600, 0], [1200, 150]]                      # shift of the time [m]
 
 The truth file and the data sets have the marks `fault`, `spoofed` and `jam_to_noise`.
 
+### Samples for software receivers
+
+`pygnsssim iq` writes what the antenna receives as digital samples: GPS L1 C/A and Galileo E1 with their codes and navigation messages, thermal noise, and the filter and quantiser of a front end. The geometry, clocks and atmosphere are
+those of the scenario, whose interval must not be longer than 1 s; noise of the tracking and random multipath are left out, because the receiver that reads the file makes its own. Reflections of the effect `multipath` are in the samples.
+
+```bash
+pygnsssim iq examples/samples.toml -o samples.bin --rate 4e6 --bits 8        # 8 bytes per microsecond: 600 MB for 75 s
+```
+
+```python
+from pygnsssim.products.iq import FrontEnd, write_iq
+
+brief = {**scenario, "scenario": {**scenario["scenario"], "duration": 0.05, "interval": 0.05}}
+write_iq("out/samples.bin", brief, FrontEnd(rate=2e6, bits=2))
+```
+
+Values of up to 8 bits take one byte, I and Q in turn; `--bits 16` gives two bytes, `--bits 32` floating point numbers, `--real` one value per sample at an intermediate frequency. A file `.sdrx` beside the samples describes them
+in the form of the ION metadata standard. Navigation messages repeat every 30 s, so a receiver needs about 40 to 60 s for its first position. The settings for GNSS-SDR are in `validation/software_receiver.py`.
+
+The files are meant for receivers in software. The package does not transmit them; signals in these bands must not be transmitted without a licence.
+
 ### Integrity
 
 The monitor of advanced RAIM compares the position with those that leave out one satellite or one constellation, and gives protection levels:

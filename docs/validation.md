@@ -201,6 +201,20 @@ Below the snow the ice reflects as well; this moves the height a little towards 
 | simulated pages, 40 % of them lost, decoded by cssrlib: orbits, clocks, code biases of 31 satellites | the values of the simulation within the resolution |
 | SBAS messages in RTKLIB, station Zimmerwald, one hour, without noise | 0.21 m instead of 0.91 m with the broadcast model of the ionosphere (3D, RMS) |
 
+## Digital samples
+
+`validation/software_receiver.py` makes 75 seconds of GPS L1 C/A and Galileo E1 (4 million complex samples per second, 8 bits) and gives them to GNSS-SDR 0.0.19 (`validation/results/software_receiver.txt`). GNSS-SDR shares no code with
+this project.
+
+| check | result |
+|---|---|
+| acquisition and tracking | GPS and Galileo; the strengths that GNSS-SDR states are about 1 dB (GPS) and 2 to 3 dB (Galileo) below the simulated ones, because the filter of 3.2 MHz takes away a part of the signals |
+| messages | 74 subframes of GPS and the ephemerides of the Galileo satellites read without errors; the time is right to the second |
+| pseudoranges less the truth and the clock of the receiver | mean of every satellite within 0.45 m, scatter 0.6 to 2.8 m |
+| 385 positions with up to 15 satellites | mean error 0.09 m east, 0.16 m north, 0.11 m up; scatter 0.8, 1.3, 2.6 m |
+
+The loss of the quantiser with one, two and three bits is 1.96, 0.55 and 0.17 dB, the known values.
+
 ## Changes of the time scales
 
 `validation/boundaries.py` lets RTKLIB compute positions across the beginning of GPS week 2048 (2019-04-07), the leap second of 2016-12-31, new year, a leap day and midnight. The largest step of the position at the change is 1.8 mm.

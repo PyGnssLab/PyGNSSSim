@@ -90,6 +90,14 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--mask", type=float, default=10.0, help="elevation mask [deg]")
     q.add_argument("--grid", type=float, default=15.0, help="step in latitude and longitude [deg]")
     q.add_argument("--epochs", type=int, default=24, help="number of epochs, spread over the scenario")
+    q = scenario("iq", "write digital samples of GPS L1 C/A and Galileo E1 for software receivers")
+    q.add_argument("-o", "--output", default="samples.bin", help="file of the samples")
+    q.add_argument("--receiver", help="name of the receiver, default: the first one")
+    q.add_argument("--rate", type=float, default=4e6, help="samples per second")
+    q.add_argument("--intermediate", type=float, default=0.0, help="frequency of the carrier in the samples [Hz]")
+    q.add_argument("--bandwidth", type=float, help="bandwidth of the filter [Hz]")
+    q.add_argument("--bits", type=int, default=8, help="bits per value, 1 to 16, or 32 for floating point numbers")
+    q.add_argument("--real", action="store_true", help="one real value per sample in place of I and Q")
     sub.add_parser("effects", help="list all effects and their options")
     q = sub.add_parser("new", help="write an example scenario")
     q.add_argument("path", nargs="?", default="scenario.toml")
@@ -189,6 +197,12 @@ def _run(args) -> int:
     scenario = Scenario.read(args.scenario)
     if args.seed is not None:
         scenario.seed = args.seed
+    if args.command == "iq":
+        from .products.iq import FrontEnd, write_iq
+
+        front_end = FrontEnd(args.rate, args.intermediate, args.bandwidth, args.bits, args.real)
+        print(write_iq(args.output, scenario, front_end, args.receiver))
+        return 0
     if args.command == "coverage":
         from .analysis.coverage import coverage
         from .world import World
