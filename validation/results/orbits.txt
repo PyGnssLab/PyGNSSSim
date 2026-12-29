@@ -1,0 +1,12 @@
+62 satellites of GPS and Galileo, 2026-10-12, one common coefficient for the sunlight (0.02 m^2/kg)
+  from the first position: median 4.6 m after 6 h, 22.6 m after 24 h
+  initial states adjusted: 6.0 m rms over the day
+    the same without the Moon: 1368.7 m
+    the same without the Sun: 650.3 m
+    the same without sunlight: 90.2 m
+    the same only degree 2 of the gravity field: 41.4 m
+    the same without relativity: 6.0 m
+one day, EGM2008 up to degree 20, against brahe: 4.6 mm (550 km), 1.4 mm (1200 km), 0.03 mm (GPS)
+drift by the relativistic acceleration, 550 km, one day: 2.52 m, formula for a circular orbit 2.52 m
+almanac against broadcast ephemerides, 2024-04-09, 31 satellites of GPS: median 1.8 km, largest 3.4 km
+two-line elements against broadcast ephemerides, 2026-12-26, 32 satellites of GPS: median 1.1 km, largest 3.5 km

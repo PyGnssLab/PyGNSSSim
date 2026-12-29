@@ -158,6 +158,8 @@ class Simulation:
                 ok = np.isfinite(zenith).all(axis=1)
                 lat, _, height = links.geodetic
                 out.append(files.write_met(folder / f"{stem}.met", name, links.receiver_xyz[0], links.epochs[ok], zenith[ok], float(lat[0]), float(height[0])))
+            if "snr" in kinds:
+                out += files.write_snr(folder, name, data.truth)
             if "nmea" in kinds:
                 from .analysis.sky import sky
 

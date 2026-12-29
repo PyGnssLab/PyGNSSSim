@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.7.0 (2026-12-29)
+
+Cities and reflections.
+
+- `scene`: buildings from lists, OpenStreetMap, GeoJSON, CityGML or OBJ; hidden, reflected and diffracted signals, trees. The truth marks signals without a line of sight.
+- `land-mobile`: random channel of a vehicle after ITU-R P.681.
+- `ground-reflection`: reflectometry above water, soil and snow with heights that change; `reflector_heights` and files for gnssrefl (`snr`).
+- `multipath` computes tilted antennas.
+- Validation: gnssrefl finds the simulated heights; `validation/orbits.py` repeats the comparisons of version 0.6.
+
 ## 0.6.0 (2026-12-29)
 
 New systems.

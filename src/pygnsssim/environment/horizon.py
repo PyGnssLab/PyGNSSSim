@@ -36,6 +36,7 @@ class Horizon(Effect):
         lost = np.zeros(len(links), dtype=bool)
         for a, b in self.tunnels:
             lost |= (time >= a) & (time <= b)
+        links.notes["nlos"] = behind | links.notes.get("nlos", False)
         if self.attenuation is None:
             return Contribution(lost=lost | behind)
         return Contribution(cn0=np.where(behind, -self.attenuation, 0.0)[:, None] * np.ones(links.shape), lost=lost)

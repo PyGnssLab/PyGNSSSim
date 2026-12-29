@@ -64,16 +64,19 @@ def _directions(rng, n=50, lowest=0.05):
 
 
 def test_turnstile(rng):
-    """Gains (1 + cos z) / 2 and (1 - cos z) / 2; the phase turns with the azimuth."""
+    """Gains (1 + cos z) / 2 and (1 - cos z) / 2 for right- and left-handed waves; a turned antenna sees the phase turned."""
+    from pygnsssim.environment.multipath import Antenna, circular
+
     u = _directions(rng)
     across = np.cross(-u, [0.0, 0.0, 1.0])
     across /= np.linalg.norm(across, axis=1)[:, None]
-    right, left = Multipath(shielding=0.0)._response(across, -u)
+    waves, antenna = circular(across, -u), Antenna(shielding=0.0)
+    right, left = (antenna.response(w, -u) for w in waves)
     assert np.abs(right) == pytest.approx((1 + u[:, 2]) / 2) and np.abs(left) == pytest.approx((1 - u[:, 2]) / 2)
-    azimuth = np.arctan2(u[:, 0], u[:, 1])
-    for wave in (right, left):
-        turned = wave * np.exp(-1j * azimuth) / np.abs(wave)
-        assert np.abs(turned - turned[0]).max() < 1e-9
+    a = 0.7
+    frame = np.tile(np.array([[np.sin(a), np.cos(a), 0], [np.cos(a), -np.sin(a), 0], [0, 0, -1]]).T[:, [0, 1, 2]], (len(u), 1, 1))
+    turned = antenna.response(waves[0], -u, frame) / right
+    assert np.abs(turned) == pytest.approx(1.0) and np.ptp(np.angle(turned)) < 1e-9 and abs(np.angle(turned[0])) == pytest.approx(a)
 
 
 def test_reflection_with_field_vectors(rng):

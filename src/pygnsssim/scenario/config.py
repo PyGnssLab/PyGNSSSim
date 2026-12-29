@@ -59,7 +59,7 @@ DEFAULT_SIGNALS = {
 }
 
 #: files that ``[products]`` can name
-PRODUCT_FILES = ("nav", "sp3", "clk", "bia", "erp", "att", "ionex", "ssr", "rtcm", "met", "nmea")
+PRODUCT_FILES = ("nav", "sp3", "clk", "bia", "erp", "att", "ionex", "ssr", "rtcm", "met", "nmea", "snr")
 
 _UNITS = {"s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0}
 
@@ -102,7 +102,8 @@ class Products:
     """What the user of the simulated data knows: product files, with errors if wanted."""
 
     #: "nav", "sp3", "clk", "bia", "erp", "att" (ORBEX), "ionex"; "ssr" (corrections to the broadcast ephemerides, RTCM 3);
-    #: for every receiver "rtcm" (stream of a base station), "met" (meteorological data), "nmea" (true positions)
+    #: for every receiver "rtcm" (stream of a base station), "met" (meteorological data), "nmea" (true positions),
+    #: "snr" (strength and direction of the satellites for gnssrefl)
     files: list = field(default_factory=list)
     #: "exact", "final", "rapid", "ultra-observed", "ultra-predicted", or settings of :class:`pygnsssim.products.errors.Accuracy`
     accuracy: str | dict = "exact"

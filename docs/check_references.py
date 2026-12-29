@@ -56,7 +56,8 @@ def main() -> int:
         if plain(m["title"][0]) not in plain(entry):
             problems.append(f"title is {m['title'][0]!r}")
         people = m.get("author") or m.get("editor") or []
-        if people and plain(people[0].get("family", people[0].get("name", ""))) not in plain(entry.split("(")[0]):
+        name = people[0].get("family", people[0].get("name", "")) if people else ""
+        if people and plain(name if people[0].get("given") else name.split()[-1]) not in plain(entry.split("(")[0]):       # some records have the whole name as family name
             problems.append(f"first author is {people[0].get('family')!r}")
         dates = [m.get(k, {}).get("date-parts", [[None]])[0][0] for k in ("issued", "published-print", "published-online")]
         years = {y for y in dates if y}

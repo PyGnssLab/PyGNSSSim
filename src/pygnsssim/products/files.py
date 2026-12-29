@@ -361,3 +361,44 @@ def write_nmea(path, epochs: np.ndarray, xyz: np.ndarray, velocity: np.ndarray, 
         course = np.degrees(np.arctan2(east[k], north[k])) % 360.0
         sentence(f"GNRMC,{clock},A,{place},{np.hypot(east[k], north[k]) * 3600.0 / 1852.0:.3f},{course:.2f},{d:02d}{mo:02d}{y % 100:02d},,,A")
     return _save(path, out)
+
+
+#: numbers added to the satellite numbers, and columns of the strengths by the band of RINEX, in the files of gnssrefl
+SNR_SYSTEMS = {"G": 0, "R": 100, "E": 200, "C": 300}
+SNR_COLUMNS = ("6", "1", "2", "5", "7", "8")
+
+
+def write_snr(folder, name: str, truth, highest: float = 30.0) -> list[Path]:
+    """Strength of the signals for reflectometry in the format of gnssrefl, ``ssssddd0.yy.snr66``, one file for every day.
+
+    Columns: satellite, elevation, azimuth [deg], seconds of the day, rate of the elevation [deg/s], strengths [dB-Hz] of the bands 6, 1, 2, 5, 7, 8.
+    ``highest``: elevation [deg] up to which satellites are written.
+    """
+    k = truth.links
+    e, a = np.degrees(k.elevation), np.degrees(k.azimuth)
+    lat, lon, _ = k.geodetic
+    up = np.column_stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)])[k.epoch_index]
+    velocity = k.sat_velocity - k.receiver_velocity[k.epoch_index]
+    turn = velocity - np.sum(velocity * k.direction, axis=1)[:, None] * k.direction                       # across the line of sight
+    rate = np.degrees(np.sum(turn * up, axis=1) / (k.distance * np.cos(k.elevation)))
+    strength = np.where(truth.lost, np.nan, k.cn0)
+    out, days = [], k.epochs.astype("datetime64[D]")
+    prn = np.array([SNR_SYSTEMS.get(s[0], -1000) + int(s[1:]) if s[1:].isdigit() else -1 for s in k.satellites])[k.sat_index]
+    table = np.zeros((len(k), 6))
+    for system, signals in k.signals.items():
+        rows = k.system == system
+        for i, signal in reversed(list(enumerate(signals))):                                       # the first signal of a band counts
+            if signal[0] in SNR_COLUMNS:
+                v = strength[rows, i]
+                column = SNR_COLUMNS.index(signal[0])
+                table[rows, column] = np.where(np.isfinite(v), v, table[rows, column])
+    for day in np.unique(days):
+        rows = np.flatnonzero((days[k.epoch_index] == day) & (prn > 0) & (e <= highest) & (table > 0).any(axis=1))
+        seconds = (k.epochs - day).astype("timedelta64[ms]").astype(np.int64)[k.epoch_index[rows]] / 1e3
+        number = int((day - day.astype("datetime64[Y]").astype("datetime64[D]")).astype(int)) + 1
+        path = Path(folder) / f"{name[:4].lower():_<4}{number:03d}0.{str(day)[2:4]}.snr66"
+        with open(path, "w", encoding="ascii") as fh:
+            for r, s in zip(rows, seconds, strict=True):
+                fh.write(f"{prn[r]:3d}{e[r]:10.4f}{a[r]:10.4f}{s:10.1f}{rate[r]:10.6f}" + "".join(f"{v:7.2f}" for v in table[r]) + "\n")
+        out.append(path)
+    return out

@@ -133,22 +133,50 @@ RTKLIB 2.4.3 reads the simulated RINEX files and the broadcast ephemerides (`tes
 
 ## Orbits
 
+`validation/orbits.py` repeats these comparisons (`validation/results/orbits.txt`).
+
 | check | result |
 |---|---|
 | one day in the gravity field of degree 20, against the independent program brahe | 5 mm at 550 km, 1.4 mm at 1200 km, 0.03 mm at the height of GPS |
-| 55 real satellites of GPS and Galileo on 2026-10-12, from their first position of the precise orbits of CODE, one common coefficient for the sunlight | 4.6 m after 6 hours, 23 m after a day (median); 6 m over the day if the initial states are adjusted |
+| 62 real satellites of GPS and Galileo on 2026-10-12, from their first position of the precise orbits of CODE, one common coefficient for the sunlight | 4.6 m after 6 hours, 23 m after a day (median); 6 m over the day if the initial states are adjusted |
 | the same without the Moon, the Sun, the sunlight, the field above degree 2 | 1369 m, 650 m, 90 m, 41 m over the day |
-| drift by the relativistic acceleration, 550 km, one day | 2.52 m, closed form 2.5 m |
-| almanac of GPS of the day against broadcast ephemerides, 2024-04-09 and 2026-12-26 | 2.2 km and 4.8 km (median) |
-| two-line elements with SGP4 against broadcast ephemerides, 32 satellites | 1.2 km (median) |
+| drift by the relativistic acceleration, 550 km, one day | 2.52 m; closed form 2.52 m |
+| almanac of GPS of the day against broadcast ephemerides, 2024-04-09, 31 satellites | 1.8 km (median), largest 3.4 km |
+| two-line elements with SGP4 against broadcast ephemerides, 2026-12-26, 32 satellites | 1.1 km (median), largest 3.5 km |
 
-The relativistic term was not part of the comparison with brahe; it was compared with the closed form alone.
+The relativistic term is not part of the comparison with brahe. The acceleration that brahe 1.10.0 computes for a given state is the same, and an integration of it with SciPy also gives 2.52 m a day, but the
+propagator of brahe itself moves the orbit by 62 m. The cause was not looked into; the closed form decides.
 
 Positions with 240 own satellites at 1000 km, alone or together with GPS and Galileo, and positions of a receiver in orbit at 500 km close within 0.1 mm without noise.
 
 ## Published values
 
 NeQuick G reproduces all 108 verification values of the official document (European Union, 2016, annex E): 0.02 TECU RMS, at most 0.11 TECU.
+
+## Reflectometry
+
+The effect `ground-reflection` with known heights, one day of GPS and Galileo (L1, L5, E1, E5a) for each case; the independent program gnssrefl 4.4.0 reads the strengths of the signals and determines the height of the antenna
+above the surface (`validation/reflectometry.py`, 219 arcs per case).
+
+| case | median of the difference | rms |
+|---|---|---|
+| wet soil, 2 m | 0.000 m | 0.004 m |
+| sea, 4 m | +0.002 m | 0.003 m |
+| sea, 7 m | 0.000 m | 0.001 m |
+| snow, 0.6 m deep, on ice 3 m below the antenna | +0.035 m | 0.040 m |
+| tide of ±1 m around 5 m | +0.003 m | 0.038 m |
+
+Below the snow the ice reflects as well; this moves the height a little towards the ice. Light, dry snow of 0.3 g/cm³ on soil reflects so little that the height found belongs to the soil below it.
+
+## Between buildings
+
+| check | result |
+|---|---|
+| 1500 rays among eight buildings, blocked or not, against points tested along every ray | equal, except for rays within 2 cm of an edge |
+| reflections against the shortest way over every face (Fermat's principle) | the same reflections, detours equal within 0.01 mm |
+| diffraction against Fresnel integrals and equation (31) of ITU-R P.526 | 0.2 % of the field; 0.3 dB |
+| ground alone against the effect `multipath` | 30 nm |
+| fading in cities and suburbs, 200 km, against the closed form of ITU-R P.681 and its figure 12 | share of the way below -5, -10, -15 dB within 0.03 |
 
 ## Satellite clocks
 
@@ -157,4 +185,4 @@ most types; those of GPS IIR within a factor of two, because these clocks do not
 
 ## Not validated yet
 
-The size of the errors of low-cost receivers (between geodetic receivers and telephones), the frequency of cycle slips, and scintillation against real observations.
+Errors between real buildings (scene, channel of a vehicle), the size of the errors of low-cost receivers (between geodetic receivers and telephones), the frequency of cycle slips, and scintillation against real observations.

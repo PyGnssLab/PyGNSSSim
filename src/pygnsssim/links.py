@@ -115,6 +115,16 @@ class Links:
         return np.mod(np.arctan2(self.enu[:, 0], self.enu[:, 1]), 2.0 * np.pi)
 
     @cached_property
+    def antenna_frame(self) -> np.ndarray | None:
+        """Mark, right and down axis of the antenna as columns in the directions east, north, up, for every row (n, 3, 3); None: level, mark to the north."""
+        if self.antenna_axes is None:
+            return None
+        lat, lon, _ = self.geodetic
+        sl, cl, so, co = np.sin(lat), np.cos(lat), np.sin(lon), np.cos(lon)
+        rot = np.moveaxis(np.array([[-so, co, np.zeros_like(sl)], [-sl * co, -sl * so, cl], [cl * co, cl * so, sl]]), 2, 0)
+        return (rot @ self.antenna_axes)[self.epoch_index]
+
+    @cached_property
     def antenna_enu(self) -> np.ndarray:
         """Unit vectors to the satellite in the axes of the antenna: right of its mark ("east"), mark ("north"), boresight ("up") (n, 3)."""
         if self.antenna_axes is None:
