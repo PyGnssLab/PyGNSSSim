@@ -58,6 +58,8 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("-o", "--out", default=".", help="folder for the results")
     q.add_argument("--truth", choices=("npz", "csv", "none"), default="npz", help="format of the truth file")
     q.add_argument("--rinex", type=float, default=3.05, help="RINEX version (3.xx)")
+    q.add_argument("--by-day", action="store_true", help="a campaign: one observation file for every day, named after the RINEX convention, without truth files")
+    q.add_argument("--workers", type=int, help="number of days that are computed at the same time (default: one per processor)")
     q = scenario("budget", "table with the size of every effect")
     q.add_argument("--kind", choices=("code", "phase"), default="code")
     q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
@@ -242,6 +244,14 @@ def _run(args) -> int:
         return 0
     if args.command in ("study", "dataset"):
         return _experiment(args, scenario)
+    if args.command == "run" and args.by_day:
+        from .experiments.campaign import run
+
+        if args.without:
+            raise ValueError("run --by-day: switch effects off in the scenario file")
+        for path in run(scenario, args.out, args.workers, version=args.rinex):
+            print(path)
+        return 0
     result = simulate(scenario, tuple(args.without))
     if args.command == "run":
         for path in result.write(args.out, args.truth, args.rinex):

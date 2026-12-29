@@ -181,6 +181,22 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 
 ## Reflectometry
 
+### Surfaces in three dimensions
+
+`validation/landscape.py` tests the effect `landscape`.
+
+* **Planes.** The sum over the cells is the exact reflection at level and tilted planes (up to 10 %, antennas at 1.5 to 20 m, 5 to 40° of elevation) within 1.5 % of the size and 1° of the phase. Without
+  relief the effect is identical to `ground-reflection`.
+* **Edges.** Where the surface ends, the wave follows Fresnel's integral: one half (0.46 to 0.58 from cells of finite size) if it ends at the point of reflection, 1.14 to 1.19 (theory 1.16) somewhat behind it.
+* **Roughness.** 1, 2 and 3 cm of roughness, once as relief of small cells and once as roughness of large ones: the mean waves agree with each other and with theory, for 3 cm at 40° 0.48, 0.41 and 0.44, and so does
+  the scattered power, 0.81 and 0.85.
+* **Moisture.** Bare soil from 5 to 40 % of water changes the phase of the oscillation by 1° for 1.43 % (sandy loam 1.49, silty loam 1.35, antenna at 1.5 or 4 m 1.42, roughness of 2 cm 1.42); the program gnssrefl
+  uses 1.48. The phase of the antenna was chosen for this agreement with loam; that the other cases agree as well is a result. With moist soil below a dry surface it is 2.0.
+* **A week in a field.** Eight days with a low-cost receiver 2 m above uneven, sloping loam, rain on the third day. The moisture from the strengths in the files, which come in steps of 1 dB, with the relation of gnssrefl
+  and the first two days as reference: 0.080 0.080 0.265 0.259 0.220 0.185 0.174 0.157, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.021, correlation 0.99.
+
+### Heights
+
 The effect `ground-reflection` with known heights, one day of GPS and Galileo (L1, L5, E1, E5a) for each case; the independent program gnssrefl 4.4.0 reads the strengths of the signals and determines the height of the antenna
 above the surface (`validation/reflectometry.py`, 219 arcs per case).
 

@@ -40,15 +40,68 @@ class Arc:
 
 
 def reflector_heights(truth, elevation: tuple[float, float] = (5.0, 25.0), heights: tuple[float, float] = (0.5, 10.0), order: int = 4,
-                      air: tuple[float, float] | None = (1010.0, 10.0), shortest: int = 20) -> list[Arc]:
+                      air: tuple[float, float] | None = (1010.0, 10.0), shortest: int = 20, reported: bool = False) -> list[Arc]:
     """All arcs of one receiver between two elevations [deg].
 
     ``heights``: search range [m]; ``order`` of the polynomial; ``air``: pressure [hPa] and temperature [deg C] for the bending, or None; ``shortest``: least number
-    of epochs of an arc.
+    of epochs of an arc; ``reported``: the strength as the receiver writes it, with its steps and errors.
     """
     k, out = truth.links, []
+    strength = truth.reported_strength if reported else k.cn0
     e = k.elevation + (bending(k.elevation, *air) if air is not None else 0.0)
     grid = np.arange(heights[0], heights[1], 0.005)
+    for sat, signal, i, ok in _arcs(truth, e, elevation, shortest):
+        x, y = np.sin(e[ok]), 10.0 ** (strength[ok, i] / 20.0)
+        y = y - np.polyval(np.polyfit(x - x.mean(), y, order), x - x.mean())
+        spectrum = _periodogram(x, y, 2.0 * grid * k.frequency[ok[0], i] / C)
+        best = int(np.argmax(spectrum))
+        if 0 < best < grid.size - 1:
+            t = k.seconds[k.epoch_index[ok]]
+            lag = float(np.mean(np.tan(e[ok]) / np.gradient(e[ok], t)))
+            middle = ok[ok.size // 2]
+            out.append(Arc(sat, signal, k.epochs[k.epoch_index[middle]], float(np.degrees(k.azimuth[middle])), float(grid[best]),
+                           float(spectrum[best] / spectrum.mean()), lag))
+    return out
+
+
+@dataclass
+class Phase:
+    """Oscillation ``amplitude * sin(4 pi H / lambda sin e + phase)`` of the strength of one arc for a given height H."""
+
+    satellite: str
+    signal: str
+    time: np.datetime64
+    azimuth: float
+    amplitude: float
+    #: [deg], between -180 and 180
+    phase: float
+
+
+def reflection_phases(truth, height: float, elevation: tuple[float, float] = (5.0, 30.0), order: int = 4, air: tuple[float, float] | None = (1010.0, 10.0),
+                      shortest: int = 20, reported: bool = False) -> list[Phase]:
+    """Amplitude and phase of the oscillation for a fixed ``height`` [m] of the antenna: they change with the moisture of the soil.
+
+    The strength is used on a linear scale (volts) as for :func:`reflector_heights`.  With more water in the soil the phase grows; the usual relation for bare soil
+    is 1.48 % of the volume for one degree (gnssrefl).  ``reported``: the strength as the receiver writes it.
+    """
+    k, out = truth.links, []
+    strength = truth.reported_strength if reported else k.cn0
+    e = k.elevation + (bending(k.elevation, *air) if air is not None else 0.0)
+    for sat, signal, i, ok in _arcs(truth, e, elevation, shortest):
+        x, y = np.sin(e[ok]), 10.0 ** (strength[ok, i] / 20.0)
+        y = y - np.polyval(np.polyfit(x - x.mean(), y, order), x - x.mean())
+        w = 4.0 * np.pi * height * k.frequency[ok[0], i] / C
+        # the polynomial has taken a part of the oscillation away; the same is done with sine and cosine
+        waves = np.column_stack([f - np.polyval(np.polyfit(x - x.mean(), f, order), x - x.mean()) for f in (np.sin(w * x), np.cos(w * x))])
+        a, b = np.linalg.lstsq(waves, y, rcond=None)[0]
+        middle = ok[ok.size // 2]
+        out.append(Phase(sat, signal, k.epochs[k.epoch_index[middle]], float(np.degrees(k.azimuth[middle])), float(np.hypot(a, b)), float(np.degrees(np.arctan2(b, a)))))
+    return out
+
+
+def _arcs(truth, e, elevation, shortest):
+    """(satellite, signal, column, rows) of all rising and setting arcs between two elevations [deg]."""
+    k = truth.links
     for j, sat in enumerate(k.satellites):
         rows = k.rows_of_satellite(j)
         rows = rows[(np.degrees(k.elevation[rows]) >= elevation[0]) & (np.degrees(k.elevation[rows]) <= elevation[1])]
@@ -61,18 +114,8 @@ def reflector_heights(truth, elevation: tuple[float, float] = (5.0, 25.0), heigh
                 continue
             for i, signal in enumerate(k.signals[sat[0]]):
                 ok = arc[np.isfinite(k.frequency[arc, i]) & ~truth.lost[arc, i]]
-                if ok.size < shortest:
-                    continue
-                x, y = np.sin(e[ok]), 10.0 ** (k.cn0[ok, i] / 20.0)
-                y = y - np.polyval(np.polyfit(x - x.mean(), y, order), x - x.mean())
-                spectrum = _periodogram(x, y, 2.0 * grid * k.frequency[ok[0], i] / C)
-                best = int(np.argmax(spectrum))
-                if 0 < best < grid.size - 1:
-                    t = k.seconds[k.epoch_index[ok]]
-                    lag = float(np.mean(np.tan(e[ok]) / np.gradient(e[ok], t)))
-                    out.append(Arc(sat, signal, k.epochs[k.epoch_index[ok[ok.size // 2]]], float(np.degrees(k.azimuth[ok[ok.size // 2]])), float(grid[best]),
-                                   float(spectrum[best] / spectrum.mean()), lag))
-    return out
+                if ok.size >= shortest:
+                    yield sat, signal, i, ok
 
 
 def _periodogram(x: np.ndarray, y: np.ndarray, frequency: np.ndarray) -> np.ndarray:

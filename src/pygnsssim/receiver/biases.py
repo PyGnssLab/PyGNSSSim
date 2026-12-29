@@ -50,9 +50,9 @@ class ReceiverBias(Effect):
         code, phase = np.zeros(links.shape), np.zeros(links.shape)
         for letter, signals in links.signals.items():
             rows = links.system == letter
-            shift = 0.0 if letter == "G" else self.system_sigma * random(letter, "system").normal()
+            shift = 0.0 if letter == "G" else self.system_sigma * random.lasting(letter, "system").normal()
             for i, signal in enumerate(signals):
-                rng = random(letter, signal)
+                rng = random.lasting(letter, signal)                                             # the same on all days of a campaign
                 drawn = self.code_sigma * rng.normal(), rng.uniform(-0.5, 0.5) if self.phase else 0.0
                 code[rows, i] = shift + self.values.get(f"{letter}C{signal}", drawn[0])
                 cycles = self.values.get(f"{letter}L{signal}", drawn[1])

@@ -37,15 +37,22 @@ class RandomStreams:
     True
     """
 
-    def __init__(self, seed: int, path: tuple[str, ...] = ()):
+    def __init__(self, seed: int, path: tuple[str, ...] = (), lasting: tuple[str, ...] | None = None):
         if int(seed) != seed or seed < 0:
             raise ValueError(f"the seed must be a non-negative integer, not {seed!r}")
         self.seed = int(seed)
         self.path = tuple(str(p) for p in path)
+        self._lasting = self.path if lasting is None else tuple(str(p) for p in lasting)
 
     def child(self, *names) -> RandomStreams:
         """The streams below ``names``."""
-        return RandomStreams(self.seed, self.path + tuple(str(n) for n in names))
+        more = tuple(str(n) for n in names)
+        return RandomStreams(self.seed, self.path + more, self._lasting + more)
+
+    @property
+    def lasting(self) -> RandomStreams:
+        """The streams for numbers that stay the same on all days of a campaign, such as the power of a satellite; without a campaign the same streams."""
+        return RandomStreams(self.seed, self._lasting)
 
     def __call__(self, *names) -> np.random.Generator:
         """A new generator at the beginning of the stream ``names``."""

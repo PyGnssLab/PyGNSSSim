@@ -87,7 +87,8 @@ def soil(f, moisture: float = 0.15, kind: str = "loam", temperature: float = 15.
     x, y = f / f1, f / f2
     real = (es - e1) / (1.0 + x**2) + (e1 - ei) / (1.0 + y**2) + ei + bound * q * (s1 - s2) / (1.0 + q**2)
     loss = x * (es - e1) / (1.0 + x**2) + y * (e1 - ei) / (1.0 + y**2) + bound * (s2 + (s1 - s2) / (1.0 + q**2))
-    loss = np.maximum(loss, 0.0)
+    # the part of the bound water can become negative in dry soils with much clay, for which the equations were not made
+    real, loss = np.maximum(real, 0.0), np.maximum(loss, 0.0)
     solid = (1.01 + 0.44 * rs) ** 2 - 0.062
     b1, b2 = 1.2748 - 0.00519 * sand - 0.00152 * clay, 1.33797 - 0.00603 * sand - 0.00166 * clay
     mixed = (1.0 + rb / rs * (solid**alpha - 1.0) + moisture**b1 * real**alpha - moisture) ** (1.0 / alpha)
