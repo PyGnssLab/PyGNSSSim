@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.4.0 (2026-12-29)
+
+Motion and networks.
+
+- Platforms with several antennas, lever arms, attitude, and an inertial measurement unit with the errors of real sensors.
+- Vehicles on a route: car, truck, aircraft, multicopter, ship in waves, pedestrian; limits of speed, acceleration and jerk; stops.
+- Phase centres, antenna gain and phase wind-up follow the attitude of the antenna. The phase loop lags behind when the acceleration changes.
+- Travelling ionospheric disturbances, storm fronts, weather fronts; earthquakes and landslides.
+- RTCM 3: observations (MSM 4 and 7), ephemerides, station data; corrections of orbits, clocks and biases (IGS SSR); latency and interruptions.
+- RINEX meteorological files and NMEA sentences.
+- Closed loops for the heading from two antennas, GNSS with IMU, and network RTK with a virtual reference station.
+
 ## 0.3.0 (2026-12-29)
 
 Realism: receivers and atmosphere that behave like real ones.

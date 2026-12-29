@@ -52,6 +52,10 @@ class Links:
     shift: float = 0.0
     #: carrier-to-noise density [dB-Hz] (n, m); the engine updates it from stage to stage
     cn0: np.ndarray | None = None
+    #: axes of the antenna of the receiver: mark, right, down, as columns in Earth-fixed axes (E, 3, 3); None: north, east, down
+    antenna_axes: np.ndarray | None = None
+    #: rate of the acceleration of the receiver [m/s^3] (E, 3); None for a receiver at rest
+    jerk: np.ndarray | None = None
     #: information that one effect passes on to later ones
     notes: dict = field(default_factory=dict)
 
@@ -92,6 +96,8 @@ class Links:
     @cached_property
     def receiver_axes(self) -> tuple[np.ndarray, np.ndarray]:
         """Unit vectors of the antenna of the receiver by epoch: its mark (north) and the direction to the left of it (E, 3)."""
+        if self.antenna_axes is not None:
+            return self.antenna_axes[:, :, 0], -self.antenna_axes[:, :, 1]
         lat, lon, _ = self.geodetic
         sl, cl, so, co = np.sin(lat), np.cos(lat), np.sin(lon), np.cos(lon)
         north = np.column_stack([-sl * co, -sl * so, cl])
@@ -107,6 +113,24 @@ class Links:
     def azimuth(self) -> np.ndarray:
         """Azimuth of the satellite, clockwise from north [rad]."""
         return np.mod(np.arctan2(self.enu[:, 0], self.enu[:, 1]), 2.0 * np.pi)
+
+    @cached_property
+    def antenna_enu(self) -> np.ndarray:
+        """Unit vectors to the satellite in the axes of the antenna: right of its mark ("east"), mark ("north"), boresight ("up") (n, 3)."""
+        if self.antenna_axes is None:
+            return self.enu
+        body = np.einsum("nji,nj->ni", self.antenna_axes[self.epoch_index], self.direction)
+        return np.column_stack([body[:, 1], body[:, 0], -body[:, 2]])
+
+    @cached_property
+    def antenna_elevation(self) -> np.ndarray:
+        """Angle of the satellite above the plane of the antenna [rad]; the elevation if the antenna is level."""
+        return np.arctan2(self.antenna_enu[:, 2], np.hypot(self.antenna_enu[:, 0], self.antenna_enu[:, 1]))
+
+    @cached_property
+    def antenna_azimuth(self) -> np.ndarray:
+        """Angle from the mark of the antenna, clockwise [rad]."""
+        return np.mod(np.arctan2(self.antenna_enu[:, 0], self.antenna_enu[:, 1]), 2.0 * np.pi)
 
     @cached_property
     def names(self) -> np.ndarray:

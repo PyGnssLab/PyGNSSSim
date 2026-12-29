@@ -19,6 +19,7 @@ ELECTRONIC_EDITION = {"10.1029/GM015p0247": 2013}
 
 
 def plain(text: str) -> str:
+    text = re.sub("[\u2010-\u2015]", "-", text)                                      # hyphens and dashes
     text = unicodedata.normalize("NFKD", re.sub(r"<[^>]+>", "", text)).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 

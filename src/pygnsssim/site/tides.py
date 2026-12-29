@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import numpy as np
 from pygnsslab import gtime
-from pygnsslab.coords import ecef_to_geodetic, enu_to_ecef
 from pygnsslab.models import tides
 from pygnsslab.orbits.sunmoon import sun_moon_ecef
 
@@ -79,27 +78,3 @@ class OceanLoading(_Tide):
 
     def _at(self, t, xyz) -> np.ndarray:
         return tides.ocean_loading(xyz, t, self._amplitude, self._phase)
-
-
-@register("own-displacement")
-class OwnDisplacement(Effect):
-    """A movement of the station from a table: ``table`` has rows [seconds, east, north, up] [s, m], linear in between."""
-
-    stage = "site"
-
-    def __init__(self, table: list | None = None):
-        self.table = np.array(table if table is not None else [[0.0, 0.0, 0.0, 0.0]], dtype=float)
-        if self.table.ndim != 2 or self.table.shape[1] != 4 or np.any(np.diff(self.table[:, 0]) < 0):
-            raise ValueError("own-displacement: rows [seconds, east, north, up] with ascending times are needed")
-
-    def prepare(self, world, receiver) -> None:
-        self._start = world.scenario.start
-
-    def displacement(self, epochs, xyz) -> np.ndarray:
-        s = (epochs - self._start).astype("timedelta64[ns]").astype(np.int64) / 1e9
-        enu = np.column_stack([np.interp(s, self.table[:, 0], self.table[:, i]) for i in (1, 2, 3)])
-        out = np.empty_like(enu)
-        for k, x in enumerate(xyz):
-            lat, lon, _ = ecef_to_geodetic(x)
-            out[k] = enu_to_ecef(enu[k], float(lat), float(lon))
-        return out

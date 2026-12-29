@@ -18,6 +18,7 @@ How this list is kept:
 * EUSPA (2026) Galileo Satellite Metadata, section 3, attitude law. European Union Agency for the Space Programme, European GNSS Service Centre, read on 29 December 2026. <https://www.gsc-europa.eu/support-to-developers/galileo-satellite-metadata>
 * Galileo OS SIS ICD (2023) European GNSS (Galileo) Open Service Signal-In-Space Interface Control Document, Issue 2.1, November 2023. <https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_OS_SIS_ICD_v2.1.pdf>
 * Hilla S (2016) The Extended Standard Product 3 Orbit Format (SP3-d). National Geodetic Survey, NOAA. <https://files.igs.org/pub/data/format/sp3d.pdf>
+* IGS SSR (2020) IGS State Space Representation (SSR) Format, Version 1.00, October 5, 2020. International GNSS Service. <https://files.igs.org/pub/data/format/igs_ssr_v1.pdf>
 * IS-GPS-200N (2022) NAVSTAR GPS Space Segment/Navigation User Segment Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-200N.pdf>
 * IS-GPS-705J (2022) NAVSTAR GPS Space Segment/User Segment L5 Interfaces, 1 August 2022. <https://www.gps.gov/sites/default/files/2025-07/IS-GPS-705J.pdf>
 * ITU-R P.2040 (2021) Effects of building materials and structures on radiowave propagation above about 100 MHz. Recommendation ITU-R P.2040-2, September 2021. <https://www.itu.int/rec/R-REC-P.2040-2-202109-S>
@@ -48,6 +49,7 @@ How this list is kept:
 * Harris CR, et al. (2020) Array programming with NumPy. Nature 585:357-362. doi:10.1038/s41586-020-2649-2
 * Hauschild A (2017a) Basic Observation Equations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 561-582. doi:10.1007/978-3-319-42928-1_19
 * Hauschild A (2017b) Combinations of Observations. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 583-604. doi:10.1007/978-3-319-42928-1_20
+* Hernández-Pajares M, Juan JM, Sanz J (2006) Medium-scale traveling ionospheric disturbances affecting GPS measurements: Spatial and temporal analysis. Journal of Geophysical Research: Space Physics 111(A7), 2005JA011474. doi:10.1029/2005JA011474
 * Humphreys TE, Psiaki ML, Hinks JC, O'Hanlon B, Kintner PM (2009) Simulating Ionosphere-Induced Scintillation for Testing GPS Receiver Phase Tracking Loops. IEEE Journal of Selected Topics in Signal Processing 3(4):707-715. doi:10.1109/JSTSP.2009.2024130
 * Humphreys TE, Psiaki ML, Kintner PM (2010) Modeling the Effects of Ionospheric Scintillation on GPS Carrier Phase Tracking. IEEE Transactions on Aerospace and Electronic Systems 46(4):1624-1637. doi:10.1109/TAES.2010.5595583
 * Kaplan ED, Hegarty CJ (eds) (2017) Understanding GPS/GNSS: Principles and Applications, 3rd edn. Artech House. ISBN 978-1-63081-058-0. Not consulted itself; standard source of the noise formulas of the loops
@@ -65,6 +67,8 @@ How this list is kept:
 * Nilsson T, Haas R (2010) Impact of atmospheric turbulence on geodetic very long baseline interferometry. Journal of Geophysical Research: Solid Earth 115(B3), 2009JB006579. doi:10.1029/2009JB006579
 * O'Neill ME (2014) PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. Harvey Mudd College, HMC-CS-2014-0905. <https://www.pcg-random.org/paper.html>
 * Odijk D (2017) Positioning Model. In: Teunissen PJG, Montenbruck O (eds) Springer Handbook of Global Navigation Satellite Systems, 605-638. doi:10.1007/978-3-319-42928-1_21
+* Pierson WJ, Moskowitz L (1964) A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii. Journal of Geophysical Research 69(24):5181-5190. doi:10.1029/JZ069i024p05181
+* Pullen S, Park YS, Enge P (2009) Impact and mitigation of ionospheric anomalies on ground-based augmentation of GNSS. Radio Science 44(1), 2008RS004084. doi:10.1029/2008RS004084
 * Saastamoinen J (1972) Atmospheric Correction for the Troposphere and Stratosphere in Radio Ranging Satellites. In: Henriksen SW, Mancini A, Chovitz BH (eds) The Use of Artificial Satellites for Geodesy, Geophysical Monograph Series 15, 247-251. doi:10.1029/GM015p0247
 * Schaer S, Villiger A, Arnold D, Dach R, Prange L, Jäggi A (2021) The CODE ambiguity-fixed clock and phase bias analysis products: generation, properties, and performance. Journal of Geodesy 95:81. doi:10.1007/s00190-021-01521-9
 * Schmid R, Dach R, Collilieux X, Jäggi A, Schmitz M, Dilssner F (2016) Absolute IGS antenna phase center model igs08.atx: status and potential improvements. Journal of Geodesy 90(4):343-364. doi:10.1007/s00190-015-0876-3
@@ -78,10 +82,12 @@ How this list is kept:
 * Wanninger L, Beer S (2015) BeiDou satellite-induced code pseudorange variations: diagnosis and therapy. GPS Solutions 19(4):639-648. doi:10.1007/s10291-014-0423-3
 * Wanninger L, Sumaya H, Beer S (2017) Group delay variations of GPS transmitting and receiving antennas. Journal of Geodesy 91(9):1099-1116. doi:10.1007/s00190-017-1012-3
 * Wu JT, Wu SC, Hajj GA, Bertiger WI, Lichten SM (1993) Effects of antenna orientation on GPS carrier phase. manuscripta geodaetica 18(2):91-98. doi:10.1007/BF03655303
+* Zijlstra W, Hof AL (1997) Displacement of the pelvis during human walking: experimental data and model predictions. Gait & Posture 6(3):249-262. doi:10.1016/S0966-6362(97)00021-0
 * Zucca C, Tavella P (2005) The clock model and its relationship with the Allan and related variances. IEEE Transactions on Ultrasonics, Ferroelectrics and Frequency Control 52(2):289-296. doi:10.1109/TUFFC.2005.1406554
 
 ## Software and data
 
 * pygnsslab: orbits, atmosphere models, file formats and all positioning engines. <https://github.com/PyGnssLab/pygnsslab>
+* pyrtcm: decoder of RTCM 3 messages in the tests. <https://github.com/semuconsulting/pyrtcm>
 * RTKLIB 2.4.3: independent solutions in the tests. <https://github.com/tomojitakasu/RTKLIB>
 * Files in `tests/data`: see the [README there](../tests/data/README.md)

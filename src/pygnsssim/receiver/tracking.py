@@ -14,8 +14,13 @@ Noise
     and a slope that were found on a zero baseline (two receivers at one antenna), see :data:`pygnsssim.signals.catalog.NOISE` and
     ``validation/zero_baseline.py``.
 
+Motion
+    A phase lock loop of the third order follows a constant acceleration without error, but lags behind if the acceleration changes: by ``J / w^3`` for
+    the rate J of the acceleration along the line of sight and the natural frequency w = B_P / 0.7845 of the loop.
+
 Loss of lock
-    A signal below ``threshold`` is not tracked, and needs some time to be acquired again.
+    A signal below ``threshold`` is not tracked, and needs some time to be acquired again.  The loop also loses the phase if its lag and three standard
+    deviations of the noise exceed 45 degrees; a lag below 15 degrees is always tolerated.
 
 References
 ----------
@@ -54,18 +59,20 @@ class TrackingNoise(Effect):
 
     ``pll``, ``fll``, ``dll``: bandwidths [Hz]; ``spacing`` [s] between early and late correlator; ``bandwidth`` [Hz] of the receiver; ``integration``
     [s]; ``calibrated``: correct the formulas with the measurements at real receivers; ``threshold`` [dB-Hz]; ``reacquisition`` [s]; ``common``: part
-    (0 to 1) of the variance of the noise that all signals of a satellite share, as in receivers whose loops help each other.
+    (0 to 1) of the variance of the noise that all signals of a satellite share, as in receivers whose loops help each other; ``stress``: influence of
+    the motion.
     """
 
     stage = "receiver"
     deterministic = False
 
     def __init__(self, pll: float = 15.0, fll: float = 1.0, dll: float = 0.25, spacing: float = 5e-8, bandwidth: float = 4e7, integration: float = 0.02,
-                 calibrated: bool = True, threshold: float = 15.0, reacquisition: float = 5.0, common: float = 0.0):
+                 calibrated: bool = True, threshold: float = 15.0, reacquisition: float = 5.0, common: float = 0.0,
+                 stress: bool = True):
         self.pll, self.fll, self.dll = float(pll), float(fll), float(dll)
         self.spacing, self.bandwidth, self.integration = float(spacing), float(bandwidth), float(integration)
         self.calibrated, self.threshold, self.reacquisition = bool(calibrated), float(threshold), float(reacquisition)
-        self.common = float(common)
+        self.common, self.stress = float(common), bool(stress)
         if not 0.0 <= self.common <= 1.0:
             raise ValueError("tracking-noise: common must be between 0 and 1")
 
@@ -88,6 +95,9 @@ class TrackingNoise(Effect):
         code, phase, rate = (np.zeros(links.shape) for _ in range(3))
         cn0 = np.maximum(links.cn0, 5.0)
         lost = links.cn0 < self.threshold
+        lag = np.zeros(len(links))
+        if self.stress and links.jerk is not None:
+            lag = np.sum(links.jerk[links.epoch_index] * links.direction, axis=1) / (self.pll / 0.7845) ** 3       # the range gets shorter: the phase is behind
         t = links.seconds
         for j, sat in enumerate(links.satellites):
             rows = links.rows_of_satellite(j)
@@ -109,7 +119,9 @@ class TrackingNoise(Effect):
                 if self.common > 0.0:
                     w = [np.sqrt(1.0 - self.common) * a + np.sqrt(self.common) * b for a, b in zip(w, shared, strict=True)]
                 sigma = self.sigma(sat[0], signal, wavelength, s)
-                code[rows, i], phase[rows, i] = w[0][k] * sigma[0], w[1][k] * sigma[1]
+                code[rows, i], phase[rows, i] = w[0][k] * sigma[0], w[1][k] * sigma[1] + lag[rows]
+                if lag.any():
+                    lost[rows, i] |= np.abs(lag[rows]) > np.maximum(wavelength / 8.0 - 3.0 * sigma[1], wavelength / 24.0)
                 rate[rows, i] = w[2][k] * rate_noise(s, wavelength, self.fll, self.integration)
                 if lost[rows, i].any() and self.reacquisition > 0:
                     last = np.maximum.accumulate(np.where(lost[rows, i], t[k], -np.inf))

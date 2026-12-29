@@ -14,6 +14,7 @@ from pygnsslab.coords import ecef_to_enu, ecef_to_geodetic
 from pygnsslab.models.troposphere import NiellModel
 
 from ..engine import Simulation
+from ..motion.imu import Imu
 
 
 @dataclass
@@ -121,3 +122,91 @@ def close_rtk(simulation: Simulation, rover: str, base: str, **settings) -> Clos
     final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if getattr(s, "final_xyz", None) is not None else None
     fixed = s.extra.get("fixed") if hasattr(s, "extra") else None
     return Closure("RTK", rover, _difference(s.xyz, truth), final, float(np.mean(fixed)) if fixed is not None else None, s)
+
+
+@dataclass
+class MotionClosure:
+    """Difference of a solution of a moving platform to the truth."""
+
+    engine: str
+    #: position: east, north, up [m] by epoch (E, 3), and roll, pitch, heading [deg] (E, 3); NaN where the engine gives none
+    position: np.ndarray
+    attitude: np.ndarray
+    solution: object = None
+
+    def rms(self, first: int = 0) -> tuple[np.ndarray, np.ndarray]:
+        """RMS of position [m] and attitude [deg] from epoch number ``first`` on."""
+        def of(x):
+            with np.errstate(invalid="ignore"):
+                n = np.isfinite(x[first:]).sum(axis=0)
+                return np.where(n > 0, np.sqrt(np.nansum(x[first:] ** 2, axis=0) / np.maximum(n, 1)), np.nan)
+        return of(self.position), of(self.attitude)
+
+    def __str__(self) -> str:
+        first = len(self.position) // 5
+        position, attitude = self.rms(first)
+        lines = [f"{self.engine}: RMS of the differences to the truth after the first fifth of the epochs"]
+        if np.isfinite(position).any():
+            lines.append("  east / north / up [mm]       " + " ".join(f"{1e3 * v:9.2f}" for v in position))
+        lines.append("  roll / pitch / heading [deg] " + " ".join(f"{v:9.4f}" if np.isfinite(v) else f"{'-':>9}" for v in attitude))
+        return "\n".join(lines)
+
+
+def _angles(difference) -> np.ndarray:
+    return (np.asarray(difference, dtype=float) + 180.0) % 360.0 - 180.0
+
+
+def close_heading(simulation: Simulation, front: str, rear: str, **settings) -> MotionClosure:
+    """Heading and pitch from two antennas on one platform, without any base station.  The vector between them must point forward."""
+    from pygnsslab.positioning.relative import RelativeConfig, relative
+
+    f, r = simulation[front], simulation[rear]
+    if f.config.platform is None or f.config.platform != r.config.platform:
+        raise ValueError("two receivers on the same platform are needed")
+    body = simulation.platforms[f.config.platform]
+    vector = np.asarray(f.config.lever_arm, dtype=float) - np.asarray(r.config.lever_arm, dtype=float)
+    if vector[0] <= 0 or np.hypot(vector[1], vector[2]) > 1e-3:
+        raise ValueError(f"{front!r} must lie exactly in front of {rear!r}")
+    settings = {"systems": simulation.scenario.space.systems, "mode": "kinematic", "moving_base": True, "baseline_length": float(vector[0]), **settings}
+    s = relative(f.observations, r.observations, simulation.world.orbits, None, config=RelativeConfig(**settings))
+    k = np.searchsorted(body.epochs, s.epochs)
+    attitude = np.full((s.epochs.size, 3), np.nan)
+    attitude[:, 1] = _angles(s.extra["pitch"] - body.attitude[k, 1])
+    attitude[:, 2] = _angles(s.extra["heading"] - body.attitude[k, 2])
+    return MotionClosure("two antennas", np.full((s.epochs.size, 3), np.nan), attitude, s)
+
+
+def close_ins(simulation: Simulation, rover: str, base: str, **settings) -> MotionClosure:
+    """Kinematic baseline from a base station, combined with the IMU of the platform (loose coupling)."""
+    from pygnsslab.inertial.coupled import InsConfig, gnss_ins
+
+    data = simulation[rover]
+    body = simulation.platforms.get(data.config.platform)
+    if body is None or body.imu is None:
+        raise ValueError(f"receiver {rover!r} is not on a platform with an IMU")
+    gnss = close_rtk(simulation, rover, base, mode="kinematic").solution
+    unit = Imu(**(next(p for p in simulation.scenario.platforms if p.name == data.config.platform).imu))
+    settings.setdefault("noise", unit.grade if unit.grade != "perfect" else "navigation")
+    lever = np.asarray(data.config.lever_arm, dtype=float) - np.asarray(unit.lever_arm, dtype=float)
+    s = gnss_ins(body.imu, gnss, InsConfig(lever_arm=tuple(float(v) for v in lever), **settings))
+    links = data.truth.links
+    k = np.searchsorted(links.epochs, s.epochs)
+    attitude = _angles(np.column_stack([s.extra[n] for n in ("roll", "pitch", "heading")]) - body.attitude[k])
+    return MotionClosure("GNSS/INS", _difference(s.xyz, links.receiver_xyz[k]), attitude, s)
+
+
+def close_network(simulation: Simulation, rover: str, master: str, auxiliaries: list[str], method: str = "vrs") -> Closure:
+    """Kinematic positions of a rover from a virtual reference station that a network of base stations computes for it."""
+    from pygnsslab.positioning.network import NetworkConfig, network_corrections, rover_config, virtual_station
+    from pygnsslab.positioning.relative import relative
+
+    data, systems, orbits = simulation[rover], simulation.scenario.space.systems, simulation.world.orbits
+    coordinates = {n[:4].upper(): _marker(simulation[n])[0] for n in (master, *auxiliaries)}
+    m = simulation[master].observations
+    net = network_corrections(m, {n: simulation[n].observations for n in auxiliaries}, coordinates, orbits, config=NetworkConfig(systems=systems))
+    # a point some metres from the rover, as a rover would report its position from code observations
+    place = np.round(data.truth.links.receiver_xyz[0], -1)
+    base = virtual_station(m, net, place, orbits, method=method)
+    s = relative(data.observations, base, orbits, place, config=rover_config(systems))
+    fixed = s.extra.get("fixed")
+    return Closure("network RTK", rover, _difference(s.xyz, _marker(data)), None, float(np.mean(fixed)) if fixed is not None else None, s)

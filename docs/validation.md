@@ -83,6 +83,10 @@ satellites go on to the side to which they began to turn, as the published law s
 | precise point positioning with integer ambiguities, 170 minutes, GPS, without noise | < 0.15 mm |
 | the same with noise | < 3 mm horizontally, < 8 mm in height |
 
+| heading from two antennas 2 m apart on a car, with noise | < 0.2° |
+| kinematic baseline and tactical IMU on a car, with noise | < 8 mm horizontally, < 20 mm in height; roll and pitch < 0.03°, heading < 0.1° |
+| virtual reference station from three stations 40 km apart, travelling ionospheric disturbance, with noise | < 20 mm horizontally, < 50 mm in height after 27 minutes |
+
 The point positioning of pygnsslab does not correct the Shapiro delay; with it 5 mm remain in height, as the error budget predicts.
 
 ## Independent programs
@@ -94,6 +98,8 @@ RTKLIB 2.4.3 reads the simulated RINEX files and the broadcast ephemerides (`tes
 | single point positioning, GPS + Galileo, one hour | mean error below 0.2 m (east), 0.3 m (north), 1 m (up); RTKLIB assumes another humidity |
 | static baseline of 4 km, GPS L1 and L2 | ambiguities fixed; 6 mm horizontally, 15 mm in height |
 | precise point positioning, two hours, simulated SP3, clock and Earth rotation files, own models of wind-up, antennas and tides | 3 mm horizontally, 9 mm in height |
+| RTCM stream of a base station (MSM 7) converted to RINEX by `convbin` | observations equal within 1 mm and 0.001 cycles, ephemerides to the last bit of the message |
+| point positioning, two hours, broadcast ephemerides with the simulated corrections (IGS SSR) | < 3 cm horizontally, < 6 cm in height; without the corrections more than three times worse |
 
 ## Published values
 

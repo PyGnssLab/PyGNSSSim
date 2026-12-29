@@ -60,7 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--kind", choices=("code", "phase"), default="code")
     q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
     q = scenario("close", "simulate, compute the position with pygnsslab, compare with the truth")
-    q.add_argument("--engine", choices=("spp", "ppp", "ppp-ar", "rtk"), default="spp")
+    q.add_argument("--engine", choices=("spp", "ppp", "ppp-ar", "rtk", "heading", "ins"), default="spp")
     q.add_argument("--rover", help="receiver to compute (default: the first; rtk: the second)")
     q.add_argument("--base", help="base station of a baseline (default: the first)")
     q = sub.add_parser("sky", help="visible satellites and DOP values at a place", description="Visible satellites and DOP values at a place.")
@@ -139,13 +139,22 @@ def _run(args) -> int:
         for data in result:
             print(format_budget(budget(data.truth, args.kind, args.column), f"{data.config.name}: {args.kind}, signal {args.column}"))
     else:
-        from .analysis.closure import close_ppp, close_rtk, close_spp
+        from .analysis.closure import close_heading, close_ins, close_ppp, close_rtk, close_spp
 
         names = list(result.receivers)
         if args.engine == "rtk":
             if len(names) < 2:
                 raise ValueError("a baseline needs two receivers")
             print(close_rtk(result, args.rover or names[1], args.base or names[0]))
+        elif args.engine in ("heading", "ins"):
+            riders = [n for n in names if result[n].config.platform]
+            others = [n for n in names if n not in riders]
+            if len(riders) < (2 if args.engine == "heading" else 1) or (args.engine == "ins" and not others):
+                raise ValueError("'heading' needs two receivers on a platform, 'ins' one on a platform and a base station")
+            if args.engine == "heading":
+                print(close_heading(result, args.rover or riders[0], args.base or riders[1]))
+            else:
+                print(close_ins(result, args.rover or riders[0], args.base or others[0]))
         elif args.engine.startswith("ppp"):
             print(close_ppp(result, args.rover, ambiguity_resolution=args.engine == "ppp-ar"))
         else:

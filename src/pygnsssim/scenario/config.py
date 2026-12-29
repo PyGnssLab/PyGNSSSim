@@ -55,6 +55,9 @@ DEFAULT_SIGNALS = {
     "S": ["1C"],
 }
 
+#: files that ``[products]`` can name
+PRODUCT_FILES = ("nav", "sp3", "clk", "bia", "erp", "att", "ionex", "ssr", "rtcm", "met", "nmea")
+
 _UNITS = {"s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0}
 
 
@@ -95,19 +98,43 @@ class Space:
 class Products:
     """What the user of the simulated data knows: product files, with errors if wanted."""
 
-    #: "nav", "sp3", "clk", "bia", "erp", "att" (ORBEX), "ionex"
+    #: "nav", "sp3", "clk", "bia", "erp", "att" (ORBEX), "ionex"; "ssr" (corrections to the broadcast ephemerides, RTCM 3);
+    #: for every receiver "rtcm" (stream of a base station), "met" (meteorological data), "nmea" (true positions)
     files: list = field(default_factory=list)
     #: "exact", "final", "rapid", "ultra-observed", "ultra-predicted", or settings of :class:`pygnsssim.products.errors.Accuracy`
     accuracy: str | dict = "exact"
     orbit_interval: float = 900.0
     clock_interval: float = 30.0
+    #: interval of the corrections of orbits and clocks in "ssr" [s]
+    ssr_interval: float = 5.0
 
     def __post_init__(self):
         self.files = [self.files] if isinstance(self.files, str) else list(self.files)
         self.orbit_interval, self.clock_interval = seconds_of(self.orbit_interval), seconds_of(self.clock_interval)
+        self.ssr_interval = seconds_of(self.ssr_interval)
         for f in self.files:
-            if f not in ("nav", "sp3", "clk", "bia", "erp", "att", "ionex"):
-                raise ValueError(f"[products]: unknown file {f!r}; available: nav, sp3, clk, bia, erp, att, ionex")
+            if f not in PRODUCT_FILES:
+                raise ValueError(f"[products]: unknown file {f!r}; available: {', '.join(PRODUCT_FILES)}")
+
+
+@dataclass
+class Platform:
+    """A moving body with antennas and, if wanted, an inertial measurement unit (IMU)."""
+
+    name: str = "BODY"
+    #: motion on a route, see :class:`pygnsssim.motion.vehicles.Drive`: ``{vehicle = "car", route = [[lat, lon], ...], speed = 13.9}``
+    motion: dict | None = None
+    #: instead of ``motion``: a file or a list of points, as for a receiver
+    trajectory: str | list | None = None
+    #: "motion": heading and pitch follow the velocity (for ``motion`` also the lean of the vehicle); "level": axes to the north, east, down;
+    #: or rows [seconds, roll, pitch, heading] in degrees.  Columns ``roll``, ``pitch``, ``heading`` of a trajectory file are used first
+    attitude: str | list = "motion"
+    #: settings of :class:`pygnsssim.motion.imu.Imu`; without it there is no IMU
+    imu: dict | None = None
+
+    def __post_init__(self):
+        if (self.motion is None) == (self.trajectory is None):
+            raise ValueError(f"platform {self.name!r}: either motion or trajectory is needed")
 
 
 @dataclass
@@ -121,6 +148,11 @@ class Receiver:
     xyz: list | None = None
     #: a file, or a list of points [seconds, latitude, longitude, height]; instead of a position
     trajectory: str | list | None = None
+    #: name of a platform that carries the antenna, instead of a position, and the place there: forward, right, down [m]
+    platform: str | None = None
+    lever_arm: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    #: roll, pitch, heading [deg] of the antenna, on a platform relative to its axes; the mark of the antenna points forward, or to the north
+    orientation: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     #: antenna reference point above the marker: height, east, north [m], as in RINEX
     antenna_delta: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     antenna: str = ""
@@ -162,6 +194,7 @@ class Scenario:
     space: Space = field(default_factory=Space)
     products: Products = field(default_factory=Products)
     receivers: list[Receiver] = field(default_factory=list)
+    platforms: list[Platform] = field(default_factory=list)
     effects: dict = field(default_factory=dict)
     #: folder of the scenario file; relative paths start there
     folder: Path = field(default_factory=Path)
@@ -181,9 +214,15 @@ class Scenario:
         if len(set(names)) < len(names):
             raise ValueError("two receivers have the same name")
         for r in self.receivers:
-            given = [k for k in ("position", "xyz", "trajectory") if getattr(r, k) is not None]
+            given = [k for k in ("position", "xyz", "trajectory", "platform") if getattr(r, k) is not None]
             if len(given) != 1:
-                raise ValueError(f"receiver {r.name!r}: exactly one of position, xyz and trajectory is needed, not {given or 'none'}")
+                raise ValueError(f"receiver {r.name!r}: exactly one of position, xyz, trajectory and platform is needed, not {given or 'none'}")
+            if r.platform is not None and r.platform not in [p.name for p in self.platforms]:
+                raise ValueError(f"receiver {r.name!r}: there is no platform {r.platform!r}")
+            if r.platform is not None and any(r.antenna_delta):
+                raise ValueError(f"receiver {r.name!r}: on a platform the place of the antenna is its lever_arm, not antenna_delta")
+        if len({p.name for p in self.platforms}) < len(self.platforms):
+            raise ValueError("two platforms have the same name")
 
     @property
     def epochs(self) -> np.ndarray:
@@ -220,14 +259,15 @@ class Scenario:
         space = _build(Space, data.pop("space", {}), "space")
         products = _build(Products, data.pop("products", {}), "products")
         receivers = [_build(Receiver, r, "receiver") for r in data.pop("receiver", [])]
+        platforms = [_build(Platform, p, "platform") for p in data.pop("platform", [])]
         effects = dict(data.pop("effects", {}))
         if data:
-            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, products, receiver, effects")
-        known = {f.name for f in dataclasses.fields(cls)} - {"space", "products", "receivers", "effects", "folder"}
+            raise ValueError(f"unknown section [{next(iter(data))}]; available: scenario, space, products, platform, receiver, effects")
+        known = {f.name for f in dataclasses.fields(cls)} - {"space", "products", "receivers", "platforms", "effects", "folder"}
         for k in head:
             if k not in known:
                 raise ValueError(f"[scenario]: unknown setting {k!r}; available: {', '.join(sorted(known))}")
-        return cls(**head, space=space, products=products, receivers=receivers, effects=effects, folder=Path(folder))
+        return cls(**head, space=space, products=products, receivers=receivers, platforms=platforms, effects=effects, folder=Path(folder))
 
     @classmethod
     def read(cls, path) -> Scenario:
@@ -241,6 +281,7 @@ class Scenario:
         head = {k: getattr(self, k) for k in ("name", "duration", "interval", "seed", "level")}
         head["start"] = str(self.start)
         return {"scenario": head, "space": dataclasses.asdict(self.space), "products": dataclasses.asdict(self.products),
+                "platform": [{k: v for k, v in dataclasses.asdict(p).items() if v is not None} for p in self.platforms],
                 "receiver": [{k: v for k, v in dataclasses.asdict(r).items() if v is not None} for r in self.receivers],
                 "effects": {k: dict(v) for k, v in self.effects.items()}}
 
