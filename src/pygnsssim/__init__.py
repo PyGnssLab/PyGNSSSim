@@ -4,7 +4,7 @@ Every effect on the signal is computed and stored apart, see ``docs/models.md`` 
 behind each of them, and ``docs/conventions.md`` for the signs.
 """
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
 
 from .engine import Simulation, simulate
 from .scenario.config import Receiver, Scenario, Space

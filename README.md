@@ -62,7 +62,7 @@ And what every effect adds to the signal of one satellite:
 
 * GPS, Galileo, BeiDou and the other constellations, code, phase, Doppler and signal strength on several frequencies
 * satellites from broadcast ephemerides or from precise orbits and clocks of a real day
-* digital samples (I/Q) of GPS L1 C/A and Galileo E1 with their navigation messages for software receivers
+* digital samples (I/Q) of GPS L1 C/A, L2C and L5 and of Galileo E1 and E5a with their navigation messages for software receivers
 * faults of satellites, interference and false signals in the observations; integrity monitoring with protection levels; corrections of the Galileo High Accuracy Service and SBAS
 * cities: hidden, reflected and diffracted signals between buildings from a map, random channels of vehicles
 * ground-based reflectometry (GNSS-IR): surfaces in three dimensions with slopes, elevation models, furrows and roughness, soil that dries after rain; the sea with tides, surges, waves, coasts and ships; plants that grow; snow that melts and freezes; sea ice; campaigns over months
