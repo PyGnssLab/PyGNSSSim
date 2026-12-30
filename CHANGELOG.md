@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.15.0 (2026-12-30)
+
+Pictures.
+
+- `pygnsssim show scenario.toml` draws what happens at every step, on one page in the order in which the observations come about: satellites, surroundings in three dimensions, reflected waves and the places they come from, the contribution of every effect to one signal, one observation as an account whose sum is the number in the RINEX file, the receiver, the file, and what can be found from it. `--day` chooses a day of a campaign.
+- `pygnsssim.pictures`: every picture as a function that returns a figure of matplotlib, which is needed for them only.
+- `truth.links.notes["apparent-height"]`, also in the truth file: the height that the oscillation of the strength shows. On sloping ground it differs from `reflector-height`, the vertical distance to the point of reflection, with which retrievals should not be compared there; the guide said otherwise.
+- pygnsslab is installed in exactly the version 0.9.0, so that later changes there do not change a released version of this package. Its new names are used.
+
 ## 0.14.1 (2026-12-29)
 
 The computed antennas against measurements. Results of `landscape` change a little.

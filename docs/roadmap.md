@@ -16,5 +16,6 @@
 | 0.12 | sea: coasts, waves, tides, surges, ships and structures | a surface of single waves and a real harbour give the same | done |
 | 0.13 | vegetation, snow and sea ice that change over months | published relations and the record of a real station are met | done |
 | 0.14 | antennas for reflections computed from their construction | nothing is adjusted to reflectometry; the calibration of the antenna and the strengths at a real station are met, heights above the sea are not confirmed | done |
+| 0.15 | pictures of every step | the numbers in the pictures are those of the truth and of the file | done |
 
 Not planned: transmission of signals by radio, spaceborne reflectometry (GNSS-R), encrypted signals.

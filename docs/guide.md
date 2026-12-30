@@ -449,7 +449,9 @@ surface = "concrete"
 ```
 
 The waterline moves over the terrain: with an elevation model of the shore no `coast` is needed, everything below the level of the water is wet. Waves weaken the oscillation of the strength at high elevations and make it fluctuate.
-The surroundings over time (level, wave height and period, wind) are in the file `..._environment.csv`, and `truth.links.notes["reflector-height"]` has the height above whatever reflects the signal.
+The surroundings over time (level, wave height and period, wind) are in the file `..._environment.csv`. `truth.links.notes["apparent-height"]` has the height that the oscillation of the strength shows, for every satellite and epoch: compare a
+retrieval with it. `truth.links.notes["reflector-height"]` is the vertical distance between the antenna and the point of reflection; on level surfaces both are the same, on a slope of 2 % they differ by up to some decimetres.
+Both are in the truth file as well.
 
 Plants grow, snow falls, melts and freezes again, the sea freezes:
 
@@ -498,7 +500,7 @@ from pygnsssim.analysis.reflectometry import reflection_phases
 field = {**scenario, "scenario": {**scenario["scenario"], "duration": "90min"},
          "effects": {"landscape": {"height": 2.0, "terrain": {"slope": 3.0, "aspect": 120}, "ground": {"surface": {"kind": "soil", "moisture": 0.2}}}}}
 truth = ps.simulate(field).first.truth
-truth.links.notes["environment"]["moisture_ground"], truth.links.notes["reflector-height"]    # what a retrieval should find
+truth.links.notes["environment"]["moisture_ground"], truth.links.notes["apparent-height"]     # what a retrieval should find
 phases = reflection_phases(truth, height=2.0)                                                 # amplitude and phase of every arc
 ```
 
@@ -547,6 +549,34 @@ files = sim.write("out")
 arrays = read_truth("out/roof_ROOF_truth.npz")
 assert np.array_equal(arrays["code/troposphere"], truth.code["troposphere"])
 ```
+
+### Pictures
+
+What happens at every step of a simulation can be seen. The pictures need matplotlib (`pip install matplotlib`).
+
+```bash
+pygnsssim show examples/baseline.toml -o pictures              # pictures/index.html, and every picture as a file
+pygnsssim show examples/harbour.toml --day 2 -o harbour        # one day of a campaign, with its surroundings
+pygnsssim show examples/baseline.toml --satellite G05 --receiver ROVE --format pdf
+```
+
+The page goes through the simulation in the order of its steps: ways of the satellites; surface, water, ships and buildings around the antenna, and the places from which signals are reflected; what every
+effect adds to the signal of one satellite, and its size; one observation as a table whose sum is the number in the RINEX file; the receiver; the file; and at last what can be found from the file, heights of a
+reflecting surface and positions, compared with the truth. It contains its pictures, so that it can be sent as one file.
+
+In Python every picture is a function that returns a figure of matplotlib:
+
+```python
+from pygnsssim import pictures
+
+figure = pictures.journey(sim.first)                           # what every step adds to the signal of one satellite
+pages = pictures.show(sim, "out/pictures")                     # the page and all pictures
+account = pictures.account(sim.first)                          # one observation: every step with its metres
+assert abs(sum(step[2] for step in account["steps"]) - account["code"]) < 1e-6
+```
+
+For the result of one receiver there are `sky`, `visibility`, `journey`, `sizes`, `strength`, `receiver`, `observations`, `influence`, and with a reflecting surface `oscillation` and `heights`; for a whole simulation
+`places`, `relief`, `section`, `footprints` and `changes` (effect `landscape`) and `street` (effect `scene`); `errors` draws a result of the closed loop.
 
 ## 4. Error budget
 

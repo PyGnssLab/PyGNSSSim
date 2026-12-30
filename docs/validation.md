@@ -193,6 +193,8 @@ NeQuick G reproduces all 108 verification values of the official document (Europ
 * **Moisture.** Bare soil from 5 to 40 % of water turns the phase of the oscillation forward, nearly linearly, by 1° for 1.08 % (sandy loam 1.06, silty loam 1.10, antenna at 1.5 or 4 m 1.05 and 1.06, roughness of 2 cm 1.10), and its
   amplitude falls to 0.79. The antenna was not adjusted for this. The program gnssrefl uses 1.48 % for a network with choke ring antennas; with a patch on a plate of 20 cm it is 2.4 %, on one of 15 cm there is no change of the phase: the
   relation belongs to the antenna.
+* **Slopes.** On a slope the oscillation of the strength does not show the height above the point of reflection. With an ideal antenna 2 m above slopes of 0, 2 and 8 % the heights that are found differ from it by 0.04, 0.13 and 0.51 m (RMS), but
+  from `apparent-height`, the rate of the detour over the sine of the elevation, by 0.04, 0.04 and 0.10 m. A retrieval has to be compared with this one.
 * **A week in a field.** Eight days with a low-cost receiver 2 m above uneven, sloping loam, rain on the third day. The moisture from the strengths in the files, which come in steps of 1 dB, with the
   relation of the line above and the first two days as reference: 0.080 0.080 0.285 0.263 0.219 0.175 0.159 0.137, true 0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124; RMS 0.019, correlation 1.00. The
   moisture after the rain comes out too large, because one straight line is not exact for soil that is drier or wetter than average. Relation and data come from the same antenna: this shows the influence of the receiver, the relief and the satellites, not that of a wrong relation.

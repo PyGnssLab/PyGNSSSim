@@ -10,12 +10,13 @@ apart**: the truth file says how many millimetres the troposphere, a clock or th
 It is made for people who develop and test positioning methods, plan measurements, or teach and learn how GNSS works. It is the sister project of
 [pygnsslab](https://github.com/PyGnssLab/pygnsslab), which computes positions; PyGNSSSim uses its orbit, atmosphere and file format modules.
 
-**Status:** version 0.14, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
+**Status:** version 0.15, observations and products at the level of precise point positioning, with noise and multipath like those of real stations, for stations, networks and vehicles. The [roadmap](docs/roadmap.md) shows what follows. Interfaces may still change before version 1.0.
 
 ## Installation
 
 ```bash
 pip install "git+https://github.com/PyGnssLab/PyGNSSSim.git"
+pip install matplotlib                                       # for the pictures
 ```
 
 Python 3.11 or newer; NumPy, pygnsslab and pyerfa are installed with it.
@@ -25,6 +26,7 @@ Python 3.11 or newer; NumPy, pygnsslab and pyerfa are installed with it.
 ```bash
 pygnsssim new scenario.toml          # an example scenario with comments
 pygnsssim run scenario.toml -o out   # downloads the broadcast ephemerides of the day
+pygnsssim show scenario.toml         # a page with pictures of every step, pictures/index.html
 pygnsssim budget scenario.toml       # size of every effect, and what it does to the position
 pygnsssim close scenario.toml        # compute the position with pygnsslab and compare it with the truth
 pygnsssim fit my_receiver.rnx        # adjust a simulated receiver to a real one
@@ -42,6 +44,19 @@ truth = sim["ROVE"].truth
 truth.code["troposphere"]                            # metres, one value per epoch and satellite
 without = ps.simulate("examples/baseline.toml", without=("ionosphere",))   # everything else stays the same, to the last bit
 ```
+
+## See what happens
+
+`pygnsssim show` draws every step of a simulation, from the ways of the satellites to the numbers in the file and what can be found from them. Two of the pictures of `examples/harbour.toml`, an antenna on a quay with a
+tide and a moored ship:
+
+![Antenna on a quay above the water, with a ship](docs/pictures/harbour.png)
+
+![Heights of the antenna above water and land that were found from the simulated signals, against the true ones over a day](docs/pictures/harbour_heights.png)
+
+And what every effect adds to the signal of one satellite:
+
+![Panels with the contribution of every effect during the pass of a satellite](docs/pictures/journey.png)
 
 ## What it does
 

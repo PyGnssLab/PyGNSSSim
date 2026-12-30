@@ -119,7 +119,7 @@ class GroundReflection(Effect):
             a, b = (float(v) for v in self.azimuth)
             seen &= np.mod(np.degrees(links.azimuth) - a, 360.0) <= (b - a if b - a == 360.0 else np.mod(b - a, 360.0))
         if links.shift == 0.0:
-            links.notes["reflector-height"] = np.where(seen, above, np.nan)
+            links.notes["reflector-height"] = links.notes["apparent-height"] = np.where(seen, above, np.nan)
         for letter, signals in links.signals.items():
             for i, signal in enumerate(signals):
                 f = links.frequency[:, i]

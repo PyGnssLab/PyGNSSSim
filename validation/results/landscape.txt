@@ -34,3 +34,8 @@
    true moisture of the day   0.080 0.080 0.246 0.246 0.199 0.165 0.141 0.124
    from the phases            0.080 0.080 0.285 0.263 0.219 0.175 0.159 0.137
    scatter of the tracks: 3.8 degrees; RMS of the difference 0.019, correlation 0.996
+6. Height found less that above the point of reflection, and less the apparent height, RMS [m]; ideal antenna 2 m above a slope
+   slope 0 %, undulation 0 cm: 0.040, 0.040   (53 arcs)
+   slope 2 %, undulation 0 cm: 0.129, 0.040   (53 arcs)
+   slope 8 %, undulation 0 cm: 0.514, 0.099   (53 arcs)
+   slope 2 %, undulation 3 cm: 0.139, 0.055   (53 arcs)
