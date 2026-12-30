@@ -294,15 +294,25 @@ Below the snow the ice reflects as well; this moves the height a little towards 
 
 ## Digital samples
 
-`validation/software_receiver.py` makes 75 seconds of GPS L1 C/A and Galileo E1 (4 million complex samples per second, 8 bits) and gives them to GNSS-SDR 0.0.19 (`validation/results/software_receiver.txt`). GNSS-SDR shares no code with
-this project.
+`validation/software_receiver.py` makes recordings of the three bands for a receiver at rest (8 bits) and gives them to GNSS-SDR 0.0.19 (`validation/results/software_receiver.txt`). GNSS-SDR shares no code with this project. It computes a
+position from L1 (GPS L1 C/A with Galileo E1), and from GPS L2C, GPS L5 and Galileo E5a each alone.
 
-| check | result |
-|---|---|
-| acquisition and tracking | GPS and Galileo; the strengths that GNSS-SDR states are about 1 dB (GPS) and 2 to 3 dB (Galileo) below the simulated ones, because the filter of 3.2 MHz takes away a part of the signals |
-| messages | 74 subframes of GPS and the ephemerides of the Galileo satellites read without errors; the time is right to the second |
-| pseudoranges less the truth and the clock of the receiver | mean of every satellite within 0.45 m, scatter 0.6 to 2.8 m |
-| 385 positions with up to 15 satellites | mean error 0.09 m east, 0.16 m north, 0.11 m up; scatter 0.8, 1.3, 2.6 m |
+| signals; recording | ranges less the truth and the clock of the receiver: largest mean of a satellite; scatter | positions from these ranges with the corrections of the documents, east / north / up: mean; scatter | mean of the positions of GNSS-SDR itself |
+|---|---|---|---|
+| GPS L1 C/A and Galileo E1; 75 s, 4 MHz | 0.37 m; 0.5 to 2.7 m (14 satellites) | 0.0 / -0.2 / -0.3 m; 0.8 / 1.0 / 2.1 m | -0.1 / -0.3 / -0.1 m |
+| GPS L2C; 90 s, 4 MHz | 1.7 m; 1.2 to 5.4 m (8 satellites) | 0.1 / 1.6 / 0.8 m; 1.3 / 2.6 / 3.5 m | -6.4 / 6.8 / 15.0 m |
+| GPS L5; 100 s, 12.5 MHz | 0.09 m; 0.2 to 0.5 m (5 satellites) | -0.1 / 0.2 / -0.1 m; 0.3 / 0.5 / 1.1 m | -0.1 / 0.2 / 1.5 m |
+| Galileo E5a; 100 s, 12.5 MHz | 0.13 m; 0.2 to 0.6 m (5 satellites) | 0.1 / 0.0 / -0.1 m; 0.3 / 0.7 / 1.3 m | -1.7 / -1.5 / -1.2 m |
+
+The larger scatter on L2C comes from low satellites and from half of the power. GNSS-SDR reads the messages on every band, with the right checksums, and the time is right to the second. On L5 it does not hold all satellites: it begins to
+follow a signal about a chip beside it, more if the Doppler frequency is positive, and G05 was lost again and again. A correlator of our own finds all 19 satellites in the same file with the right delay, frequency and phase, which
+`tests/test_iq_bands.py` checks for short recordings. The strengths that GNSS-SDR states are about 1 dB (GPS) and 2 to 3 dB (Galileo) below the simulated ones on L1, because the filter of 3.2 MHz takes away
+a part of the signals, and about 5 dB below on L2C, because it uses only the code CM, which has half of the chips.
+
+The positions that GNSS-SDR itself computes from L2C and from E5a are off by several metres, although its pseudoranges are right. The reason is in the receiver, whose version 0.0.19 does not correct the group delays of these signals as the
+interface documents say. For L2C it has the wrong sign: P + TGD - ISC (function `prange` in its file `rtklib_pntpos.cc`), where IS-GPS-200N (30.3.3.3.1.1.1) has P - TGD + ISC. For E5a it reads the BGD of F/NAV, but does not hand it on to the
+computation of the position (function `get_ephemeris` in `galileo_fnav_message.cc`). pygnsslab with the corrections of the documents finds the right place from the same pseudoranges. For L5 the ephemerides of LNAV state no delay, so the
+simulation has none.
 
 The loss of the quantiser with one, two and three bits is 1.96, 0.55 and 0.17 dB, the known values.
 

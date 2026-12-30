@@ -100,10 +100,11 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--mask", type=float, default=10.0, help="elevation mask [deg]")
     q.add_argument("--grid", type=float, default=15.0, help="step in latitude and longitude [deg]")
     q.add_argument("--epochs", type=int, default=24, help="number of epochs, spread over the scenario")
-    q = scenario("iq", "write digital samples of GPS L1 C/A and Galileo E1 for software receivers")
-    q.add_argument("-o", "--output", default="samples.bin", help="file of the samples")
+    q = scenario("iq", "write digital samples of GPS (L1 C/A, L2C, L5) and Galileo (E1, E5a) for software receivers")
+    q.add_argument("-o", "--output", default="samples.bin", help="file of the samples; with several bands their names are added")
+    q.add_argument("--band", nargs="+", choices=("L1", "L2", "L5"), default=["L1"], help="L1: L1 C/A and E1; L2: L2C; L5: L5 and E5a (default: L1)")
     q.add_argument("--receiver", help="name of the receiver, default: the first one")
-    q.add_argument("--rate", type=float, default=4e6, help="samples per second")
+    q.add_argument("--rate", type=float, help="samples per second (default: 4e6 for L1 and L2, 12.5e6 for L5)")
     q.add_argument("--intermediate", type=float, default=0.0, help="frequency of the carrier in the samples [Hz]")
     q.add_argument("--bandwidth", type=float, help="bandwidth of the filter [Hz]")
     q.add_argument("--bits", type=int, default=8, help="bits per value, 1 to 16, or 32 for floating point numbers")
@@ -258,10 +259,13 @@ def _run(args) -> int:
     if args.seed is not None:
         scenario.seed = args.seed
     if args.command == "iq":
-        from .products.iq import FrontEnd, write_iq
+        from .products.iq import RATES, FrontEnd, write_iq
 
-        front_end = FrontEnd(args.rate, args.intermediate, args.bandwidth, args.bits, args.real)
-        print(write_iq(args.output, scenario, front_end, args.receiver))
+        output = Path(args.output)
+        for band in dict.fromkeys(args.band):
+            front_end = FrontEnd(args.rate or RATES[band], args.intermediate, args.bandwidth, args.bits, args.real)
+            path = output if len(args.band) == 1 else output.with_name(f"{output.stem}_{band}{output.suffix}")
+            print(write_iq(path, scenario, front_end, args.receiver, band=band))
         return 0
     if args.command == "coverage":
         from .analysis.coverage import coverage

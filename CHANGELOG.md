@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org/) (0.x: the interface may still change between minor versions).
 
+## 0.16.0 (2026-12-30)
+
+Digital samples of the newer signals. Observations do not change.
+
+- `pygnsssim iq --band L1 L2 L5` and `write_iq(..., band=...)`: samples of GPS L2C (CM and CL), GPS L5 (I5 and Q5) and Galileo E5a (E5a-I and E5a-Q) besides GPS L1 C/A and Galileo E1. Every band has a file of its own; satellites, clocks, delays, strengths and reflections are those of the same scenario.
+- Codes of all satellites from the tables of the interface documents, tested against every value that the documents print for them; CNAV messages for L2C and L5 and F/NAV messages for E5a with the orbits, clocks, group delays and the ionosphere of the simulation.
+- The software receiver GNSS-SDR finds the position from GPS L2C alone, from GPS L5 alone and from Galileo E5a alone (`validation/software_receiver.py`, with its settings for every signal). Its version 0.0.19 does not correct the group delays of L2C and E5a as the interface documents say, which moves its own positions by some metres; its ranges are right (`docs/validation.md`).
+- Samples of L1 may differ from those of earlier versions by one step of the quantiser in a few places, because the carrier is computed in single precision, which is faster.
+
 ## 0.15.0 (2026-12-30)
 
 Pictures.

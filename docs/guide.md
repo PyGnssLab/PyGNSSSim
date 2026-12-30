@@ -299,12 +299,22 @@ The truth file and the data sets have the marks `fault`, `spoofed` and `jam_to_n
 
 ### Samples for software receivers
 
-`pygnsssim iq` writes what the antenna receives as digital samples: GPS L1 C/A and Galileo E1 with their codes and navigation messages, thermal noise, and the filter and quantiser of a front end. The geometry, clocks and atmosphere are
+`pygnsssim iq` writes what the antenna receives as digital samples: the signals of GPS and Galileo with their codes and navigation messages, thermal noise, and the filter and quantiser of a front end. The geometry, clocks and atmosphere are
 those of the scenario, whose interval must not be longer than 1 s; noise of the tracking and random multipath are left out, because the receiver that reads the file makes its own. Reflections of the effect `multipath` are in the samples.
 
 ```bash
 pygnsssim iq examples/samples.toml -o samples.bin --rate 4e6 --bits 8        # 8 bytes per microsecond: 600 MB for 75 s
+pygnsssim iq examples/samples.toml -o samples.bin --band L1 L2 L5            # samples_L1.bin, samples_L2.bin, samples_L5.bin
 ```
+
+| `--band` | centre [MHz] | signals | usual rate | messages; time until all of them have been sent |
+|---|---|---|---|---|
+| `L1` | 1575.42 | GPS L1 C/A; Galileo E1-B and E1-C | 4 MHz | LNAV, 30 s; I/NAV, 30 s |
+| `L2` | 1227.60 | GPS L2C (CM and CL) | 4 MHz | CNAV, 48 s |
+| `L5` | 1176.45 | GPS L5 (I5 and Q5); Galileo E5a-I and E5a-Q | 12.5 MHz | CNAV, 24 s; F/NAV, 50 s |
+
+Every band has a file of its own with the same satellites, clocks and place, as a front end with several channels writes them. At the level `basic` every satellite sends every signal; from the level `geodetic` on, L2C and L5 come only from
+the types of GPS satellites that have them.
 
 ```python
 from pygnsssim.products.iq import FrontEnd, write_iq
@@ -314,7 +324,9 @@ write_iq("out/samples.bin", brief, FrontEnd(rate=2e6, bits=2))
 ```
 
 Values of up to 8 bits take one byte, I and Q in turn; `--bits 16` gives two bytes, `--bits 32` floating point numbers, `--real` one value per sample at an intermediate frequency. A file `.sdrx` beside the samples describes them
-in the form of the ION metadata standard. Navigation messages repeat every 30 s, so a receiver needs about 40 to 60 s for its first position. The settings for GNSS-SDR are in `validation/software_receiver.py`.
+in the form of the ION metadata standard. A receiver needs the time of the table after it has found the satellites, and some seconds more for its first position: 60 to
+75 s are enough for L1, 90 s for L2 and L5. The settings for GNSS-SDR on each band are in `validation/software_receiver.py`; positions that its version
+0.0.19 computes from L2C or E5a alone are off by some metres for a reason in the receiver (`docs/validation.md`).
 
 The files are meant for receivers in software. The package does not transmit them; signals in these bands must not be transmitted without a licence.
 
