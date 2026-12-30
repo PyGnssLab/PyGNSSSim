@@ -9,6 +9,8 @@
    choke ring antennas.  The antenna here was computed from its construction and not adjusted to this number; other antennas give other relations.
 5. A field with rain: eight days with a low-cost receiver on uneven ground.  The moisture is computed from the strengths in the files, in steps of 1 dB, with the
    relation that part 4 gives for this antenna and soil, 1.08 % for one degree, and compared with the simulated one.
+6. Which height the oscillation shows on a slope, with an ideal antenna: not the one above the point of reflection (``reflector-height``), but the rate of the detour over
+   the sine of the elevation (``apparent-height``).
 """
 
 import warnings
@@ -179,6 +181,30 @@ def field(pool) -> None:
           f"RMS of the difference {np.sqrt(np.mean((found - true) ** 2)):.3f}, correlation {np.corrcoef(found, true)[0, 1]:.3f}")
 
 
+def slope(task) -> tuple[tuple, np.ndarray]:
+    """Height found, height above the point of reflection and apparent height of the arcs of eight hours."""
+    percent, rms = task
+    terrain = {"slope": percent, "aspect": 120, **({"undulation": {"rms": rms, "length": 3.0, "seed": 1}} if rms else {})}
+    sim = ps.simulate({"scenario": {"name": "slope", "start": "2026-06-01T00:00:00", "duration": "8h", "interval": 30, "seed": 1}, "space": {"systems": "GE"},
+                       "receiver": [{"name": "A", "position": [39.9, 32.8, 900.0], "elevation_mask": 4, "signals": {"G": ["1C"], "E": ["1C"]}}],
+                       "effects": {"landscape": {"height": 2.0, "terrain": terrain, "antenna": "turnstile"}}}, without=("noise",))
+    truth, out = sim.first.truth, []
+    k = truth.links
+    for arc in reflector_heights(truth, (5.0, 25.0), (1.0, 4.0)):
+        rows = k.rows_of_satellite(k.satellites.index(arc.satellite))
+        e = np.degrees(k.elevation[rows])
+        rows = rows[(np.abs(k.epochs[k.epoch_index[rows]] - arc.time) < np.timedelta64(40, "m")) & (e > 5.0) & (e < 25.0)]
+        out.append((arc.height, *(np.nanmean(k.notes[n][rows]) for n in ("reflector-height", "apparent-height"))))
+    return task, np.array(out)
+
+
+def slopes(pool) -> None:
+    print("6. Height found less that above the point of reflection, and less the apparent height, RMS [m]; ideal antenna 2 m above a slope")
+    for (percent, rms), v in pool.map(slope, [(0.0, 0.0), (2.0, 0.0), (8.0, 0.0), (2.0, 0.03)]):
+        a, b = (np.sqrt(np.mean((v[:, 0] - v[:, i]) ** 2)) for i in (1, 2))
+        print(f"   slope {percent:.0f} %, undulation {100 * rms:.0f} cm: {a:.3f}, {b:.3f}   ({len(v)} arcs)")
+
+
 def main() -> None:
     planes()
     edge()
@@ -186,6 +212,7 @@ def main() -> None:
         rough(pool)
         moisture(pool)
         field(pool)
+        slopes(pool)
 
 
 if __name__ == "__main__":

@@ -116,8 +116,8 @@ def close_ppp(simulation: Simulation, receiver: str | None = None, troposphere=N
     world, products = simulation.world, simulation.products
     settings.setdefault("systems", _systems(simulation))
     name = "PPP-AR" if settings.get("ambiguity_resolution") else "PPP"
-    s = ppp(data.observations, products.orbits, antex=world.antex, bias=products.bias, erp=world.erp, attitude=world.attitude, gpt=troposphere,
-            config=PPPConfig(**settings))
+    s = ppp(data.observations, products.orbits, antex=world.antex, bias=products.bias, erp=world.erp, attitude=world.attitude,
+            troposphere=troposphere, config=PPPConfig(**settings))
     truth = _at(s, data, _tide_free_marker(data))
     static = settings.get("mode", "static") == "static"
     final = _difference(np.atleast_2d(s.final_xyz), truth[-1:])[0] if static and s.final_xyz is not None else None

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pygnsssim"
-version = "0.14.1"
+version = "0.15.0"
 description = "GNSS simulator: observations and matching products at the level of precise point positioning, with every effect kept apart"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,7 +23,8 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "pyerfa>=2.0",
-    "pygnsslab @ git+https://github.com/PyGnssLab/pygnsslab.git",
+    # version 0.9.0, whose interface is fixed; the exact commit, so that a released version of this package always finds the same one
+    "pygnsslab @ git+https://github.com/PyGnssLab/pygnsslab.git@b41184cb5bc0ce3a0020cbf3e861c039f823bd16",
 ]
 
 [project.optional-dependencies]
@@ -55,6 +56,8 @@ markers = [
     "external: needs another program such as RTKLIB or GNSS-SDR (skipped if it is not installed)",
 ]
 addopts = "-m 'not network'"
+# names of pygnsslab that will disappear must not be used
+filterwarnings = ["error::FutureWarning"]
 
 [tool.ruff]
 line-length = 170

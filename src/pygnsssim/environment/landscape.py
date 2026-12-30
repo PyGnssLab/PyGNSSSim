@@ -458,7 +458,7 @@ class Landscape(Effect):
         lost = np.zeros(len(links), dtype=bool)
         if links.shift == 0.0:
             self._known = {}
-            above = np.full(len(links), np.nan)
+            above, apparent = np.full(len(links), np.nan), np.full(len(links), np.nan)
         for j, sat in enumerate(links.satellites):
             rows = links.rows_of_satellite(j)
             rows = rows[s[rows] > 1e-3]
@@ -496,10 +496,17 @@ class Landscape(Effect):
                         plane = self._shape.plane(float(np.median(h)), float(np.angle(np.mean(np.exp(1j * a)))))
                         r = np.clip((h - snow[part] - plane[0]) / np.tan(e[part]), 0.0, 1e4)
                         x, y = r * np.sin(a), r * np.cos(a)
-                        above[part] = np.where(self.wet(x, y, level[part]) > 0.0, np.nan, h - snow[part] - self.relief(x, y))
+                        dry = self.wet(x, y, level[part]) == 0.0
+                        above[part] = np.where(dry, h - snow[part] - self.relief(x, y), np.nan)
+                        # the detour at a plane is 2 d sin(angle against the plane); its rate over sin(e) is twice this height
+                        away = -(plane[1] * np.sin(a) + plane[2] * np.cos(a))
+                        rest = self.relief(x, y) - self._shape(x, y)                                            # steps of patches, a beach
+                        tilt = (1.0 - away * np.tan(e[part])) / (1.0 + plane[1] ** 2 + plane[2] ** 2)
+                        apparent[part] = np.where(dry, (h - snow[part] - plane[0] - rest) * tilt, np.nan)
                     if self.water is not None:
                         r = np.clip((h - level[part]) / np.tan(e[part]), 0.0, 1e4)
-                        above[part] = np.where(self.wet(r * np.sin(a), r * np.cos(a), level[part]) > 0.0, h - level[part], above[part])
+                        wet = self.wet(r * np.sin(a), r * np.cos(a), level[part]) > 0.0
+                        above[part], apparent[part] = (np.where(wet, h - level[part], v[part]) for v in (above, apparent))
         if self._horizon is not None:
             line = self._horizon.sky(float(np.median(height)))
             lost = e < line[np.round(links.azimuth / (2.0 * np.pi) * line.size).astype(int) % line.size]
@@ -511,20 +518,24 @@ class Landscape(Effect):
                 phase += turn * np.round((self._phase - phase) / np.where(turn > 0.0, turn, 1.0))
             lost = lost[:, None] | self._weak
         if links.shift == 0.0:
-            links.notes["reflector-height"] = above
-            table = {"antenna_height": amount(self.height, begun)}
-            if self.water is not None:
-                table.update(self.water.table(begun))
-            if self.snow is not None and not self.open:
-                table.update({f"snow_{name}": v for name, v in self.snow.table(begun).items()})
-            for name, g in [("ground", self.ground)] + [(f"patch{n}", p.ground) for n, p in enumerate(self.patches, 1)]:
-                water = g["surface"].water(begun)
-                if water is not None and not self.open:
-                    table[f"moisture_{name}"] = water
-                if g["canopy"] is not None:
-                    table[f"canopy_height_{name}"], table[f"canopy_water_{name}"] = g["canopy"].height(begun), g["canopy"].water(begun)
-            links.notes["environment"] = table
+            links.notes["reflector-height"], links.notes["apparent-height"] = above, apparent
+            links.notes["environment"] = self.table(begun)
         return Contribution(code=code, phase=phase, cn0=cn0, lost=lost)
+
+    def table(self, seconds) -> dict[str, np.ndarray]:
+        """What changes around the antenna, at ``seconds`` since the beginning of the campaign: heights [m], moisture, ..."""
+        out = {"antenna_height": amount(self.height, seconds)}
+        if self.water is not None:
+            out.update(self.water.table(seconds))
+        if self.snow is not None and not self.open:
+            out.update({f"snow_{name}": v for name, v in self.snow.table(seconds).items()})
+        for name, g in [("ground", self.ground)] + [(f"patch{n}", p.ground) for n, p in enumerate(self.patches, 1)]:
+            water = g["surface"].water(seconds)
+            if water is not None and not self.open:
+                out[f"moisture_{name}"] = water
+            if g["canopy"] is not None:
+                out[f"canopy_height_{name}"], out[f"canopy_water_{name}"] = g["canopy"].height(seconds), g["canopy"].water(seconds)
+        return out
 
     def _everything(self, parts, rows, enu, sine, height, seconds, level, wavelength: float, frame, eta) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Detours and waves (n, r) at the epochs, relative to the free direct wave, and the direct wave (n,)."""

@@ -61,6 +61,13 @@ def _parser() -> argparse.ArgumentParser:
     q.add_argument("--by-day", action="store_true", help="a campaign: one observation file for every day, named after the RINEX convention, without truth files")
     q.add_argument("--workers", type=int, help="number of days that are computed at the same time (default: one per processor)")
     q.add_argument("--every", type=int, default=1, help="with --by-day: simulate only every N-th day")
+    q = scenario("show", "simulate and draw what happens at every step, on one page (needs matplotlib)")
+    q.add_argument("-o", "--out", default="pictures", help="folder for index.html and the single pictures")
+    q.add_argument("--receiver", help="name of the receiver, default: the first one")
+    q.add_argument("--satellite", help="satellite that is followed through all steps, e.g. G05 (default: one with a long pass)")
+    q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
+    q.add_argument("--day", type=int, default=1, help="scenarios of more than one day: which day is simulated and drawn")
+    q.add_argument("--format", choices=("png", "pdf", "svg"), default="png", help="format of the single pictures")
     q = scenario("budget", "table with the size of every effect")
     q.add_argument("--kind", choices=("code", "phase"), default="code")
     q.add_argument("--column", type=int, default=0, help="number of the signal in the list of the receiver")
@@ -204,6 +211,27 @@ def _fit(args) -> int:
     return 0
 
 
+def _show(args, scenario) -> int:
+    try:
+        from .pictures import show
+    except ImportError as e:
+        raise ValueError(str(e)) from e
+    from .engine import simulate
+
+    whole = None
+    if scenario.duration > 86400.0 + 1e-6:                                                       # a campaign: one of its days
+        from .experiments.campaign import days
+
+        parts, whole = days(scenario), (scenario.origin, scenario.duration)
+        if not 1 <= args.day <= len(parts):
+            raise ValueError(f"the scenario has the days 1 to {len(parts)}, not {args.day}")
+        scenario = parts[args.day - 1]
+        print(f"day {args.day} of {len(parts)}: {str(scenario.start)[:10]}")
+    for path in show(simulate(scenario, tuple(args.without)), args.out, args.receiver, args.satellite, args.column, whole, args.format):
+        print(path)
+    return 0
+
+
 def _run(args) -> int:
     if args.command == "effects":
         from .effects import describe
@@ -253,6 +281,8 @@ def _run(args) -> int:
         for path in run(scenario, args.out, args.workers, version=args.rinex, every=args.every):
             print(path)
         return 0
+    if args.command == "show":
+        return _show(args, scenario)
     result = simulate(scenario, tuple(args.without))
     if args.command == "run":
         for path in result.write(args.out, args.truth, args.rinex):

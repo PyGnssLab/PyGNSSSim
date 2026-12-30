@@ -328,3 +328,19 @@ def test_lasting_numbers():
     assert s.lasting("G01").normal() == RandomStreams(3, ("x",)).child("ROOF")("G01").normal() != s("G01").normal()
     plain = RandomStreams(3, ("x",))
     assert plain.lasting("a").normal() == plain("a").normal()
+
+
+@pytest.mark.parametrize("slope", [0.0, 6.0])
+def test_height_that_the_oscillation_shows(baseline, slope):
+    """On a slope it is not the height above the point of reflection, but the rate of the detour over the sine of the elevation; here from the image of the antenna."""
+    k = ps.simulate(field_of(baseline, {"height": 2.0, "terrain": {"slope": slope, "aspect": 120.0}, "bending": False})).first.truth.links
+    a = np.radians(120.0)
+    normal = np.array([np.sin(a), np.cos(a), 100.0 / slope if slope else 1e9])
+    normal /= np.linalg.norm(normal)
+    detour = lambda e: direction(e, k.azimuth) @ (2.0 * 2.0 * normal[2] * normal)                                                   # noqa: E731
+    e, h = k.elevation, 1e-5
+    expected = 0.5 * (detour(e + h) - detour(e - h)) / (np.sin(e + h) - np.sin(e - h))
+    low = np.degrees(e) < 40.0
+    assert np.nanmax(np.abs(k.notes["apparent-height"] - expected)[low]) < 2e-3
+    vertical = np.nanmax(np.abs(k.notes["reflector-height"] - expected)[low])
+    assert vertical < 1e-3 if slope == 0.0 else vertical > 0.5
